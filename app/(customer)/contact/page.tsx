@@ -30,7 +30,7 @@ export default async function ContactPage() {
           body: [
             `We serve only these campuses: ${campuses}, in Andhra Pradesh, India. We do not deliver anywhere else.`,
             "At each campus you can collect from the campus gate, and hostel delivery is available where that campus offers it. Where hostel delivery shows as coming soon, only gate pickup is running there for now.",
-            "Hostel delivery runs on night orders only. Afternoon orders are gate pickup."
+            "There is one evening delivery. Hostel delivery, where a campus offers it, uses that delivery."
           ]
         },
         {

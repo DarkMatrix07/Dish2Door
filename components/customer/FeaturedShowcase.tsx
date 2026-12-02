@@ -60,14 +60,13 @@ function Rail({ icon, title, subtitle, children }: { icon: React.ReactNode; titl
 export function FeaturedShowcase({ data, slotTimes, quantityOf, onAddDish, onStepDish, onAddCombo, onStepCombo, onOpenRestaurant, onBrowseKitchens }: Props) {
   // Slot is resolved after mount so the server-rendered markup can't disagree with the
   // client clock (hydration) — until then the copy stays slot-neutral.
-  const [slot, setSlot] = useState<{ key: "AFTERNOON" | "NIGHT"; label: string; cutoff: string } | null>(null);
+  const [slot, setSlot] = useState<{ label: string; cutoff: string } | null>(null);
 
   useEffect(() => {
     const minutes = getIndiaMinutes();
-    if (minutes < slotTimes.AFTERNOON.cutoffMinutes) {
-      setSlot({ key: "AFTERNOON", label: "this afternoon", cutoff: slotTimes.AFTERNOON.cutoffLabel });
-    } else if (minutes < slotTimes.NIGHT.cutoffMinutes) {
-      setSlot({ key: "NIGHT", label: "tonight", cutoff: slotTimes.NIGHT.cutoffLabel });
+    const evening = slotTimes.NIGHT;
+    if (minutes >= evening.openMinutes && minutes < evening.cutoffMinutes) {
+      setSlot({ label: "this evening", cutoff: evening.cutoffLabel });
     } else {
       setSlot(null);
     }

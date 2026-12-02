@@ -37,7 +37,8 @@ const saved: Settings = {
   spinWheelForEveryone: false,
   afternoonCutoffMinute: 720,
   afternoonDeliveryMinute: 820,
-  nightCutoffMinute: 1065,
+  nightOpenMinute: 360,
+  nightCutoffMinute: 1005,
   nightDeliveryMinute: 1170
 };
 
@@ -175,10 +176,10 @@ test("the slot times are their own section and are carried through other section
   assert.equal(slotPayload.ordersOpen, true);
 });
 
-test("a slot is flagged only when its order-by time is after the daily closing time", () => {
+test("evening delivery is flagged only when its order close is after the daily closing time", () => {
   assert.deepEqual(slotsPastClosing(saved), []);
   assert.deepEqual(slotsPastClosing({ ...saved, orderingCloseMinute: 1000 }), ["NIGHT"]);
-  assert.deepEqual(slotsPastClosing({ ...saved, orderingCloseMinute: 700 }), ["AFTERNOON", "NIGHT"]);
-  // Closing exactly at the order-by time loses nothing.
-  assert.deepEqual(slotsPastClosing({ ...saved, orderingCloseMinute: 1065 }), []);
+  assert.deepEqual(slotsPastClosing({ ...saved, orderingCloseMinute: 700 }), ["NIGHT"]);
+  // Closing exactly at the order-close time loses nothing.
+  assert.deepEqual(slotsPastClosing({ ...saved, orderingCloseMinute: 1005 }), []);
 });

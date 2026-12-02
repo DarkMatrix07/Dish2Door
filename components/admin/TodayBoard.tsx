@@ -49,7 +49,7 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
 
 const SLOT_TITLES: Record<SlotKey, string> = {
   AFTERNOON: "Afternoon",
-  NIGHT: "Night",
+  NIGHT: "Evening",
   NONE: "No slot set"
 };
 
@@ -266,7 +266,7 @@ export function TodayBoard({
           </Button>
           <Button variant="outline" className={cn("min-w-0 gap-1.5 whitespace-nowrap px-3 text-sm", FOCUS)} disabled={nightSheet === 0} onClick={() => printPrepSheet(orders, "NIGHT", data.dayLabel)}>
             <Printer size={16} className="shrink-0" aria-hidden="true" />
-            <span className="sr-only">Print </span>Night<span className="max-sm:sr-only">&nbsp;sheet</span>
+            <span className="sr-only">Print </span>Evening<span className="max-sm:sr-only">&nbsp;sheet</span>
           </Button>
           <Link href="/admin/orders/all" className={cn(linkButtonClasses("outline"), "min-w-0 whitespace-nowrap px-3", FOCUS)}>
             All orders
@@ -385,7 +385,7 @@ export function TodayBoard({
             Afternoon ({slotCounts.AFTERNOON})
           </Chip>
           <Chip pressed={view.slot === "NIGHT"} onClick={() => changeView({ slot: "NIGHT" })}>
-            Night ({slotCounts.NIGHT})
+            Evening ({slotCounts.NIGHT})
           </Chip>
           {slotCounts.NONE > 0 || view.slot === "NONE" ? (
             <Chip pressed={view.slot === "NONE"} onClick={() => changeView({ slot: "NONE" })}>

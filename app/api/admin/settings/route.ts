@@ -20,6 +20,7 @@ const schema = z.object({
   spinWheelForEveryone: z.boolean().optional(),
   afternoonCutoffMinute: z.number().int().min(0).max(1439).optional(),
   afternoonDeliveryMinute: z.number().int().min(0).max(1439).optional(),
+  nightOpenMinute: z.number().int().min(0).max(1439).optional(),
   nightCutoffMinute: z.number().int().min(0).max(1439).optional(),
   nightDeliveryMinute: z.number().int().min(0).max(1439).optional(),
 });
@@ -39,8 +40,9 @@ const SETTING_CHANGES: readonly ChangeSpec[] = [
   { key: "spinWheelForEveryone", label: "wheel open to everyone", kind: "bool" },
   { key: "afternoonCutoffMinute", label: "afternoon order-by time", kind: "minute" },
   { key: "afternoonDeliveryMinute", label: "afternoon delivery time", kind: "minute" },
-  { key: "nightCutoffMinute", label: "night order-by time", kind: "minute" },
-  { key: "nightDeliveryMinute", label: "night delivery time", kind: "minute" }
+  { key: "nightOpenMinute", label: "evening opening time", kind: "minute" },
+  { key: "nightCutoffMinute", label: "evening order close", kind: "minute" },
+  { key: "nightDeliveryMinute", label: "evening delivery time", kind: "minute" }
 ];
 
 export async function GET() {
@@ -68,8 +70,7 @@ export async function POST(request: Request) {
 
   // Fields left out keep their saved value, so the four times are judged together.
   const slotProblem = validateSlotTimes({
-    afternoonCutoffMinute: body.afternoonCutoffMinute ?? current.afternoonCutoffMinute,
-    afternoonDeliveryMinute: body.afternoonDeliveryMinute ?? current.afternoonDeliveryMinute,
+    nightOpenMinute: body.nightOpenMinute ?? current.nightOpenMinute,
     nightCutoffMinute: body.nightCutoffMinute ?? current.nightCutoffMinute,
     nightDeliveryMinute: body.nightDeliveryMinute ?? current.nightDeliveryMinute
   });

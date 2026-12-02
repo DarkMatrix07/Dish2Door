@@ -82,7 +82,7 @@ export function CartPageClient({
   // correct by the server-vs-device delta captured once on mount.
   const [clockOffsetMs] = useState(() => serverNowMs - Date.now());
   const [confirmEmailOpen, setConfirmEmailOpen] = useState(false);
-  const [customer, setCustomer] = useState({ name: "", email: "", phone: "", deliveryType: "GATE", hostelBlock: "", orderSlot: "AFTERNOON" });
+  const [customer, setCustomer] = useState({ name: "", email: "", phone: "", deliveryType: "GATE", hostelBlock: "", orderSlot: "NIGHT" });
 
   // We take the customer's name/phone/email before showing the cart so we can look
   // up their order history and (if they qualify) offer the loyalty discount wheel.
@@ -109,20 +109,8 @@ export function CartPageClient({
 
   const campusOptions = useMemo(() => campuses.map((entry) => ({ value: entry.code, label: entry.name })), [campuses]);
 
-  // Hostel runs happen on the night slot only at some campuses.
-  const hostelIsNightOnly = campus.hostelDeliveryEnabled && campus.hostelDeliveryNightOnly;
-  const nightSlotClosed = indiaMinutes !== null && indiaMinutes >= slotTimes.NIGHT.cutoffMinutes;
-
-  // Picking hostel delivery moves the order to the night slot, since that is the only
-  // slot it runs on. Done here so the customer never reaches payment on a bad combination.
-  useEffect(() => {
-    if (!hostelIsNightOnly) return;
-    setCustomer((current) =>
-      current.deliveryType === "HOSTEL" && current.orderSlot !== "NIGHT"
-        ? { ...current, orderSlot: nightSlotClosed ? "" : "NIGHT" }
-        : current
-    );
-  }, [hostelIsNightOnly, nightSlotClosed, customer.deliveryType]);
+  const evening = slotTimes.NIGHT;
+  const eveningClosed = indiaMinutes !== null && (indiaMinutes < evening.openMinutes || indiaMinutes >= evening.cutoffMinutes);
 
   // Never leave the form on a delivery type this campus can't fulfil.
   useEffect(() => {
@@ -213,16 +201,10 @@ export function CartPageClient({
 
   useEffect(() => {
     if (indiaMinutes === null) return;
-    const afternoonOpen = indiaMinutes < slotTimes.AFTERNOON.cutoffMinutes;
-    const nightOpen = indiaMinutes < slotTimes.NIGHT.cutoffMinutes;
-
+    const open = indiaMinutes >= slotTimes.NIGHT.openMinutes && indiaMinutes < slotTimes.NIGHT.cutoffMinutes;
     setCustomer((current) => {
-      if (current.orderSlot === "AFTERNOON" && !afternoonOpen) {
-        return { ...current, orderSlot: nightOpen ? "NIGHT" : "" };
-      }
-      if (current.orderSlot === "NIGHT" && !nightOpen) {
-        return { ...current, orderSlot: "" };
-      }
+      if (open && current.orderSlot !== "NIGHT") return { ...current, orderSlot: "NIGHT" };
+      if (!open && current.orderSlot) return { ...current, orderSlot: "" };
       return current;
     });
   }, [indiaMinutes, slotTimes]);
@@ -308,9 +290,8 @@ export function CartPageClient({
     if (!customer.name || !customer.email || !customer.phone) { toast.error("Name, email, and phone are required."); return false; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim())) { toast.error("Enter a valid email address."); return false; }
     if (customer.deliveryType === "HOSTEL" && !campus.hostelDeliveryEnabled) { toast.error("Hostel delivery is coming soon. Please choose campus gate pickup."); return false; }
-    if (customer.deliveryType === "HOSTEL" && hostelIsNightOnly && customer.orderSlot !== "NIGHT") { toast.error("Hostel delivery runs on night orders only. Choose the night slot, or pick campus gate pickup."); return false; }
     if (customer.deliveryType === "HOSTEL" && !customer.hostelBlock) { toast.error("Hostel block is required for hostel delivery."); return false; }
-    if (!customer.orderSlot) { toast.error("Ordering has closed for today's delivery slots."); return false; }
+    if (!customer.orderSlot) { toast.error(`Evening delivery orders are taken from ${formatIndiaMinutes(evening.openMinutes)} to ${formatIndiaMinutes(evening.cutoffMinutes)}.`); return false; }
     return true;
   }
 
@@ -610,7 +591,7 @@ export function CartPageClient({
             <div className="mt-12">
               <h2 className="text-3xl font-black tracking-[-0.04em]">Where should we send it?</h2>
               <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                {[{ value: "GATE", title: "Campus gate", copy: "Meet us at the campus gate" }, { value: "HOSTEL", title: "Your hostel", copy: hostelIsNightOnly ? "Night orders only — we bring it to your block" : "We bring it to your block" }].map((option) => {
+                {[{ value: "GATE", title: "Campus gate", copy: "Meet us at the campus gate" }, { value: "HOSTEL", title: "Your hostel", copy: "We bring it to your block" }].map((option) => {
                   // Hostel delivery is switched off per campus until that campus has
                   // delivery staff; the option stays visible so customers know it's planned.
                   const locked = option.value === "HOSTEL" && !campus.hostelDeliveryEnabled;
@@ -632,36 +613,18 @@ export function CartPageClient({
               </div>
 
               <div className="mt-8">
-                <p className="text-sm font-bold">Order slot</p>
+                <p className="text-sm font-bold">Evening delivery</p>
+                <p className="mt-1 text-sm text-[#716a5f]">This is the only delivery. An admin sets the times.</p>
                 {orderingClosed ? (
                   <div className="mt-2 rounded-md border border-[#8a342c]/20 bg-[#8a342c]/[0.06] px-4 py-3 text-sm font-semibold text-[#8a342c]">
                     Ordering is closed right now. We accept orders between {formatIndiaMinutes(windowOpenMinute)} and {formatIndiaMinutes(windowCloseMinute)} (IST).
                   </div>
                 ) : null}
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {([
-                    { value: "AFTERNOON", label: "Afternoon", ...slotTimes.AFTERNOON },
-                    { value: "NIGHT", label: "Night", ...slotTimes.NIGHT },
-                  ] as const).map((slot) => {
-                    // Hostel delivery only runs at night, so the afternoon slot is not
-                    // selectable while hostel is chosen.
-                    const blockedByHostel = customer.deliveryType === "HOSTEL" && hostelIsNightOnly && slot.value !== "NIGHT";
-                    const unavailable = orderingClosed || blockedByHostel || indiaMinutes === null || indiaMinutes >= slot.cutoffMinutes;
-                    return (
-                    <button
-                      key={slot.value}
-                      type="button"
-                      disabled={unavailable}
-                      onClick={() => setCustomer({ ...customer, orderSlot: slot.value })}
-                      className={`relative min-h-24 rounded-md border px-3 py-3 text-left transition ${unavailable ? "cursor-not-allowed border-black/8 bg-black/[0.035] text-[#9a9388]" : customer.orderSlot === slot.value ? "border-[#f6b73c] bg-[#f6b73c] text-[#171713]" : "border-black/12 bg-white/50 text-[#625b50] hover:border-black/30"}`}
-                    >
-                      <span className="block text-sm font-black">{slot.label}</span>
-                      <span className={`mt-1 block text-[11px] font-medium leading-4 sm:text-xs ${unavailable ? "text-[#9a9388]" : customer.orderSlot === slot.value ? "text-[#171713]/65" : "text-[#817a70]"}`}>{slot.cutoffLabel}</span>
-                      <span className={`block text-[11px] font-bold leading-4 sm:text-xs ${unavailable ? "text-[#9a9388]" : customer.orderSlot === slot.value ? "text-[#171713]" : "text-[#c65d24]"}`}>{slot.deliveryLabel}</span>
-                      {blockedByHostel ? <span className="mt-2 block w-fit rounded-full bg-[#8a342c]/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-[#8a342c]">Hostel is night only</span> : unavailable && indiaMinutes !== null ? <span className="mt-2 block w-fit rounded-full bg-[#8a342c]/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-[#8a342c]">Closed</span> : null}
-                    </button>
-                    );
-                  })}
+                <div className={`mt-2 rounded-md border px-4 py-4 ${eveningClosed || orderingClosed ? "border-black/8 bg-black/[0.035] text-[#9a9388]" : "border-[#f6b73c] bg-[#f6b73c] text-[#171713]"}`}>
+                  <span className="block text-sm font-black">Evening</span>
+                  <span className={`mt-1 block text-xs font-medium ${eveningClosed || orderingClosed ? "text-[#9a9388]" : "text-[#171713]/70"}`}>Orders from {formatIndiaMinutes(evening.openMinutes)} to {formatIndiaMinutes(evening.cutoffMinutes)}</span>
+                  <span className={`block text-xs font-bold ${eveningClosed || orderingClosed ? "text-[#9a9388]" : "text-[#171713]"}`}>{evening.deliveryLabel}</span>
+                  {eveningClosed && !orderingClosed ? <span className="mt-2 block w-fit rounded-full bg-[#8a342c]/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-[#8a342c]">Closed</span> : null}
                 </div>
               </div>
             </div>
@@ -696,7 +659,7 @@ export function CartPageClient({
             </div>
             <div className="mt-6 space-y-3 text-sm text-[#625b50]">{campuses.length > 1 ? <div className="flex justify-between"><span>Campus</span><span className="font-bold text-[#171713]">{campus.name}</span></div> : null}<div className="flex justify-between"><span>Items subtotal</span><span className="tabular-nums text-[#171713]">{formatPaise(totals.subtotalPaise)}</span></div><div className="flex justify-between"><span>Platform fee</span><span className="tabular-nums text-[#171713]">{formatPaise(campus.platformFeePaise)}</span></div>{totals.couponDiscountPaise ? <div className="flex justify-between font-bold text-[#34705a]"><span>Coupon discount</span><span>-{formatPaise(totals.couponDiscountPaise)}</span></div> : null}{customer.deliveryType === "HOSTEL" ? <div className="flex justify-between"><span>Hostel delivery</span><span className="tabular-nums text-[#171713]">{formatPaise(totals.hostelFeePaise)}</span></div> : null}<div className="flex justify-between"><span>Payment handling</span><span className="tabular-nums text-[#171713]">{formatPaise(totals.paymentFeePaise)}</span></div></div>
             <div className="mt-6 flex items-end justify-between border-t border-black/10 pt-5"><span className="font-bold">Total payable</span><AnimatedPaise value={totals.totalPaise} className="text-3xl font-black tracking-[-0.04em] tabular-nums" /></div>
-            <button type="button" disabled={busy || awaitingCapture || orderingClosed} onClick={reviewEmailBeforePayment} className="cart-dark-link group mt-6 flex min-h-14 w-full items-center justify-between rounded-md bg-[#171713] px-5 font-black transition hover:bg-[#c65d24] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"><span>{awaitingCapture ? (expiredCheckout ? "Previous checkout timed out" : "Payment confirmation pending") : busy ? "Starting payment..." : orderingClosed ? "Ordering closed" : "Pay securely"}</span>{busy ? <span className="h-[18px] w-[18px] animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden="true" /> : <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" />}</button>
+            <button type="button" disabled={busy || awaitingCapture || orderingClosed || eveningClosed} onClick={reviewEmailBeforePayment} className="cart-dark-link group mt-6 flex min-h-14 w-full items-center justify-between rounded-md bg-[#171713] px-5 font-black transition hover:bg-[#c65d24] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"><span>{awaitingCapture ? (expiredCheckout ? "Previous checkout timed out" : "Payment confirmation pending") : busy ? "Starting payment..." : orderingClosed || eveningClosed ? "Ordering closed" : "Pay securely"}</span>{busy ? <span className="h-[18px] w-[18px] animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden="true" /> : <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" />}</button>
             {awaitingCapture && expiredCheckout ? (
               <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-4 rounded-xl border border-[#c65d24]/25 bg-[#c65d24]/[0.06] p-4">
                 <p className="flex items-center gap-2 text-sm font-black"><AlertTriangle size={16} className="shrink-0 text-[#c65d24]" /> Your last payment window timed out</p>

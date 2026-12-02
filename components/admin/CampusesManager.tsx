@@ -171,12 +171,7 @@ export function CampusesManager({ initialCampuses }: { initialCampuses: Campus[]
                       </div>
                     </div>
                     {draft.hostelDeliveryEnabled ? (
-                      <div className="text-sm font-bold text-[#3f4046] sm:col-span-2">
-                        Hostel delivery slots
-                        <div className="mt-1.5">
-                          <Choice value={draft.hostelDeliveryNightOnly} onChange={(hostelDeliveryNightOnly) => edit(base.id, { hostelDeliveryNightOnly })} options={[{ label: "Night only", value: true }, { label: "Both slots", value: false }]} />
-                        </div>
-                      </div>
+                      <p className="text-sm leading-5 text-[#70727a] sm:col-span-2">Hostel delivery uses the evening delivery.</p>
                     ) : null}
                   </div>
 

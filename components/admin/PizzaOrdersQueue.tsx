@@ -37,7 +37,7 @@ function deliveryLabel(order: Order) {
 
 function slotLabel(slot: Order["orderSlot"]) {
   if (slot === "AFTERNOON") return "Deliver by Afternoon";
-  if (slot === "NIGHT") return "Deliver by Night";
+  if (slot === "NIGHT") return "Deliver by Evening";
   return "No slot set";
 }
 

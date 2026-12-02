@@ -31,8 +31,7 @@ const PAYMENT_OPTIONS: DropdownOption[] = [
   { value: "UNPAID", label: "Unpaid" }
 ];
 const SLOT_OPTIONS: DropdownOption[] = [
-  { value: "AFTERNOON", label: "Deliver by afternoon" },
-  { value: "NIGHT", label: "Deliver by night" }
+  { value: "NIGHT", label: "Evening delivery" }
 ];
 const HOSTEL_OPTIONS: DropdownOption[] = HOSTEL_BLOCKS.map((block) => ({ value: block, label: block }));
 
@@ -64,7 +63,7 @@ export function ManualOrderForm({ restaurants, campuses }: { restaurants: Restau
     campusCode: defaultCampusCode,
     deliveryType: "GATE",
     hostelBlock: "",
-    orderSlot: "AFTERNOON",
+    orderSlot: "NIGHT",
     paymentStatus: "PAID_MANUALLY"
   });
 
@@ -117,7 +116,7 @@ export function ManualOrderForm({ restaurants, campuses }: { restaurants: Restau
       if (!response.ok) throw new Error(data.error ?? "Could not create manual order");
       toast.success(`Manual order created. Passcode: ${data.passcode}`);
       setItems([]);
-      setCustomer({ name: "", email: "", phone: "", campusCode: defaultCampusCode, deliveryType: "GATE", hostelBlock: "", orderSlot: "AFTERNOON", paymentStatus: "PAID_MANUALLY" });
+      setCustomer({ name: "", email: "", phone: "", campusCode: defaultCampusCode, deliveryType: "GATE", hostelBlock: "", orderSlot: "NIGHT", paymentStatus: "PAID_MANUALLY" });
       router.push("/admin/orders");
       router.refresh();
     } catch (error) {

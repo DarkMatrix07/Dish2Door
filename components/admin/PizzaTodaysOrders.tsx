@@ -30,7 +30,7 @@ type Order = {
 
 const SLOTS: { key: "AFTERNOON" | "NIGHT" | "NONE"; label: string }[] = [
   { key: "AFTERNOON", label: "Deliver by Afternoon" },
-  { key: "NIGHT", label: "Deliver by Night" },
+  { key: "NIGHT", label: "Deliver by Evening" },
   { key: "NONE", label: "No slot set" }
 ];
 
@@ -130,8 +130,8 @@ export function PizzaTodaysOrders({ orders, dateLabel, restaurantName }: { order
       return;
     }
 
-    const slotLabel = slotKey === "NIGHT" ? "Deliver by Night" : "Deliver by Afternoon";
-    const slotWord = slotKey === "NIGHT" ? "Night" : "Afternoon";
+    const slotLabel = slotKey === "NIGHT" ? "Deliver by Evening" : "Deliver by Afternoon";
+    const slotWord = slotKey === "NIGHT" ? "Evening" : "Afternoon";
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
     const fileTitle = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${restaurantName} ${slotWord} orders ${pad(
@@ -204,7 +204,7 @@ export function PizzaTodaysOrders({ orders, dateLabel, restaurantName }: { order
           stats={[
             { label: "Today", value: counts.total },
             { label: "Afternoon", value: counts.afternoon },
-            { label: "Night", value: counts.night }
+            { label: "Evening", value: counts.night }
           ]}
         />
         <div className="grid grid-cols-2 gap-2 sm:max-w-xl">
@@ -214,7 +214,7 @@ export function PizzaTodaysOrders({ orders, dateLabel, restaurantName }: { order
           </Button>
           <Button className={pdfButtonClass} onClick={() => generatePdf("NIGHT")} disabled={!counts.night}>
             <FileDown size={16} className="shrink-0" />
-            Night PDF
+            Evening PDF
           </Button>
         </div>
       </div>

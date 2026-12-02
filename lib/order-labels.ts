@@ -74,7 +74,7 @@ export function paymentTone(order: { paymentStatus: string; source: string }): B
 
 export function slotLabel(slot: string | null | undefined) {
   if (slot === "AFTERNOON") return "Afternoon";
-  if (slot === "NIGHT") return "Night";
+  if (slot === "NIGHT") return "Evening";
   return "No slot";
 }
 
