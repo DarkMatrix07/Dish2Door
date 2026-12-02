@@ -106,8 +106,8 @@ export function buildPrepSheet({
   dateLabel: string;
   now?: Date;
 }) {
-  const slotLabel = slot === "NIGHT" ? "Deliver by Night" : "Deliver by Afternoon";
-  const slotWord = slot === "NIGHT" ? "Night" : "Afternoon";
+  const slotLabel = slot === "NIGHT" ? "Deliver by Evening" : "Deliver by Afternoon";
+  const slotWord = slot === "NIGHT" ? "Evening" : "Afternoon";
   // Default download filename (browsers use the document title): date + slot + time.
   const pad = (n: number) => String(n).padStart(2, "0");
   const fileTitle = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${slotWord} orders ${pad(

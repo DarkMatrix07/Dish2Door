@@ -153,7 +153,7 @@ export default async function AnalyticsPage({
             {data.slots.map((slot) => (
               <div key={slot.slot} className="min-w-0 rounded-xl border border-neutral-200 bg-white p-3 sm:p-4">
                 <p className="text-sm font-semibold text-neutral-500">
-                  {slot.slot === "AFTERNOON" ? "Afternoon" : slot.slot === "NIGHT" ? "Night" : "No slot"}
+                  {slot.slot === "AFTERNOON" ? "Afternoon" : slot.slot === "NIGHT" ? "Evening" : "No slot"}
                 </p>
                 <p className="mt-2 truncate text-xl font-black tabular-nums text-neutral-950 sm:text-2xl">{formatPaise(slot.revenuePaise)}</p>
                 <p className="mt-1 text-xs text-neutral-500">{orderCount(slot.orders)}</p>

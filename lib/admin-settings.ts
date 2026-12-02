@@ -19,8 +19,10 @@ export type Settings = {
   orderingCloseMinute: number;
   spinWheelForEveryone: boolean;
   // Delivery slot times, minutes after midnight (India time).
+  // Afternoon values are kept for orders already placed. New orders use the evening slot only.
   afternoonCutoffMinute: number;
   afternoonDeliveryMinute: number;
+  nightOpenMinute: number;
   nightCutoffMinute: number;
   nightDeliveryMinute: number;
 };
@@ -39,13 +41,14 @@ export const SETTINGS_KEYS = [
   "spinWheelForEveryone",
   "afternoonCutoffMinute",
   "afternoonDeliveryMinute",
+  "nightOpenMinute",
   "nightCutoffMinute",
   "nightDeliveryMinute"
 ] as const satisfies readonly (keyof Settings)[];
 
 export const ORDERING_FIELDS = ["ordersOpen", "orderingOpenMinute", "orderingCloseMinute", "closedMessage", "contactNumber"] as const;
 export const WHEEL_FIELDS = ["spinWheelForEveryone"] as const;
-export const SLOT_FIELDS = ["afternoonCutoffMinute", "afternoonDeliveryMinute", "nightCutoffMinute", "nightDeliveryMinute"] as const;
+export const SLOT_FIELDS = ["nightOpenMinute", "nightCutoffMinute", "nightDeliveryMinute"] as const;
 
 type Keys = readonly (keyof Settings)[];
 
@@ -109,12 +112,10 @@ export function validateOrdering(draft: Pick<Settings, "closedMessage" | "contac
 // A slot whose order-by time is later than the daily closing time can never be ordered for
 // up to that time, because ordering has already shut. Allowed, but worth a gentle word.
 export function slotsPastClosing(
-  draft: Pick<Settings, "afternoonCutoffMinute" | "nightCutoffMinute" | "orderingCloseMinute">
+  draft: Pick<Settings, "nightCutoffMinute" | "orderingCloseMinute">
 ): (keyof SlotTimes)[] {
-  const past: (keyof SlotTimes)[] = [];
-  if (draft.afternoonCutoffMinute > draft.orderingCloseMinute) past.push("AFTERNOON");
-  if (draft.nightCutoffMinute > draft.orderingCloseMinute) past.push("NIGHT");
-  return past;
+  if (draft.nightCutoffMinute > draft.orderingCloseMinute) return ["NIGHT"];
+  return [];
 }
 
 // ---- Campuses -------------------------------------------------------------------------

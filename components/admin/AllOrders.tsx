@@ -57,7 +57,7 @@ const SOURCE_OPTIONS = [
 
 const SLOT_OPTIONS = [
   ["AFTERNOON", "Afternoon"],
-  ["NIGHT", "Night"]
+  ["NIGHT", "Evening"]
 ] as const;
 
 function optionLabel(options: readonly (readonly [string, string])[], value: string) {

@@ -3,58 +3,75 @@ import type { OrderSlot } from "@prisma/client";
 
 const INDIA_TIME_ZONE = "Asia/Kolkata";
 
-// The four slot times as stored on the settings row (minutes after midnight, India time).
+// Evening delivery is the only slot new orders can use. Times are minutes after midnight,
+// India time. Afternoon columns remain so orders already placed still print their old time.
 export type SlotTimeSettings = {
-  afternoonCutoffMinute: number;
-  afternoonDeliveryMinute: number;
+  nightOpenMinute: number;
   nightCutoffMinute: number;
   nightDeliveryMinute: number;
+  afternoonCutoffMinute?: number;
+  afternoonDeliveryMinute?: number;
 };
 
-export type SlotTime = { cutoffMinutes: number; deliveryMinutes: number; cutoffLabel: string; deliveryLabel: string };
+export type SlotTime = {
+  openMinutes: number;
+  cutoffMinutes: number;
+  deliveryMinutes: number;
+  openLabel: string;
+  cutoffLabel: string;
+  deliveryLabel: string;
+};
 export type SlotTimes = Record<OrderSlot, SlotTime>;
 
-// What the slots were before the owner could change them; also the column defaults.
+// Evening orders open at 6:00 AM and stop at 4:45 PM. Food is promised by 7:30 PM.
+// Afternoon numbers are only for labelling orders that were placed before that slot was removed.
 export const DEFAULT_SLOT_SETTINGS: SlotTimeSettings = {
+  nightOpenMinute: 6 * 60,
+  nightCutoffMinute: 16 * 60 + 45,
+  nightDeliveryMinute: 19 * 60 + 30,
   afternoonCutoffMinute: 12 * 60,
-  afternoonDeliveryMinute: 13 * 60 + 40,
-  nightCutoffMinute: 17 * 60 + 45,
-  nightDeliveryMinute: 19 * 60 + 30
+  afternoonDeliveryMinute: 13 * 60 + 40
 };
 
 // Pure and importable from client components. Accepts a partial object so callers that fall
 // back to placeholder settings (database unreachable) still get the default times.
 export function slotTimesFrom(settings: Partial<SlotTimeSettings> = {}): SlotTimes {
   const s = { ...DEFAULT_SLOT_SETTINGS, ...settings };
-  const slot = (cutoffMinutes: number, deliveryMinutes: number): SlotTime => ({
+  const kept = (cutoffMinutes: number, deliveryMinutes: number): SlotTime => ({
+    openMinutes: 0,
     cutoffMinutes,
     deliveryMinutes,
+    openLabel: "",
     cutoffLabel: `Order before ${formatIndiaMinutes(cutoffMinutes)}`,
     deliveryLabel: `Deliver by ${formatIndiaMinutes(deliveryMinutes)}`
   });
   return {
-    AFTERNOON: slot(s.afternoonCutoffMinute, s.afternoonDeliveryMinute),
-    NIGHT: slot(s.nightCutoffMinute, s.nightDeliveryMinute)
+    AFTERNOON: kept(s.afternoonCutoffMinute ?? DEFAULT_SLOT_SETTINGS.afternoonCutoffMinute!, s.afternoonDeliveryMinute ?? DEFAULT_SLOT_SETTINGS.afternoonDeliveryMinute!),
+    NIGHT: {
+      openMinutes: s.nightOpenMinute,
+      cutoffMinutes: s.nightCutoffMinute,
+      deliveryMinutes: s.nightDeliveryMinute,
+      openLabel: `Orders open at ${formatIndiaMinutes(s.nightOpenMinute)}`,
+      cutoffLabel: `Orders close at ${formatIndiaMinutes(s.nightCutoffMinute)}`,
+      deliveryLabel: `Deliver by ${formatIndiaMinutes(s.nightDeliveryMinute)}`
+    }
   };
 }
 
 export const DEFAULT_SLOT_TIMES: SlotTimes = slotTimesFrom();
 
-// Plain-English reason the four times can't be saved, or null. Run on the server before
+// Plain-English reason the evening times can't be saved, or null. Run on the server before
 // saving and in the settings page before the button is pressed.
 export function validateSlotTimes(times: SlotTimeSettings): string | null {
-  const all = [times.afternoonCutoffMinute, times.afternoonDeliveryMinute, times.nightCutoffMinute, times.nightDeliveryMinute];
+  const all = [times.nightOpenMinute, times.nightCutoffMinute, times.nightDeliveryMinute];
   if (all.some((minute) => !Number.isInteger(minute) || minute < 0 || minute > 1439)) {
     return "Slot times must be a time of day between 12:00 AM and 11:59 PM.";
   }
-  if (times.afternoonCutoffMinute >= times.afternoonDeliveryMinute) {
-    return "For the Afternoon slot, customers must order before the delivery time.";
+  if (times.nightOpenMinute >= times.nightCutoffMinute) {
+    return "Evening delivery must open before it stops taking orders.";
   }
   if (times.nightCutoffMinute >= times.nightDeliveryMinute) {
-    return "For the Night slot, customers must order before the delivery time.";
-  }
-  if (times.afternoonCutoffMinute >= times.nightCutoffMinute) {
-    return "The Afternoon order-by time must be earlier than the Night order-by time.";
+    return "Customers must finish ordering before the evening delivery time.";
   }
   return null;
 }
@@ -73,7 +90,10 @@ export function getIndiaMinutes(date = new Date()) {
 }
 
 export function isOrderSlotAvailable(slot: OrderSlot, times: SlotTimes, date = new Date()) {
-  return getIndiaMinutes(date) < times[slot].cutoffMinutes;
+  if (slot !== "NIGHT") return false;
+  const now = getIndiaMinutes(date);
+  const evening = times.NIGHT;
+  return now >= evening.openMinutes && now < evening.cutoffMinutes;
 }
 
 // Daily ordering window (blocks overnight ordering). Non-wrapping: open <= now < close.
@@ -98,7 +118,15 @@ export function assertOrderingWindowOpen(openMinute: number, closeMinute: number
 }
 
 export function assertOrderSlotAvailable(slot: OrderSlot, times: SlotTimes, date = new Date()) {
+  if (slot !== "NIGHT") {
+    throw new PublicError("Afternoon delivery is no longer available. Evening delivery is the only slot.");
+  }
   if (!isOrderSlotAvailable(slot, times, date)) {
-    throw new PublicError(`${slot === "AFTERNOON" ? "Afternoon" : "Night"} orders closed at ${formatIndiaMinutes(times[slot].cutoffMinutes)}. Please choose an available slot.`);
+    const now = getIndiaMinutes(date);
+    const evening = times.NIGHT;
+    if (now < evening.openMinutes) {
+      throw new PublicError(`Evening delivery orders open at ${formatIndiaMinutes(evening.openMinutes)}.`);
+    }
+    throw new PublicError(`Evening delivery orders close at ${formatIndiaMinutes(evening.cutoffMinutes)}.`);
   }
 }

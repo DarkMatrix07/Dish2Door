@@ -445,12 +445,15 @@ model SystemSettings {
   // background job flips the promo off once this day's close passes, so it can never
   // be left on by accident.
   spinWheelEveryoneUntilDay String?
-  // Delivery slot times as minutes after midnight, India time. Order-by is when the slot
-  // stops taking orders; delivery is the time promised to customers. Defaults are the
-  // original hard-coded times (12:00 PM / 1:40 PM and 5:45 PM / 7:30 PM).
+  // Delivery slot times as minutes after midnight, India time.
+  // Evening delivery is the only slot new orders can use. It opens at nightOpenMinute
+  // and stops taking orders at nightCutoffMinute. nightDeliveryMinute is the time
+  // promised to the customer. Defaults: 6:00 AM, 4:45 PM, and 7:30 PM.
+  // Afternoon columns stay so orders already placed keep the slot they were given.
+  nightOpenMinute          Int      @default(360)
   afternoonCutoffMinute    Int      @default(720)
   afternoonDeliveryMinute  Int      @default(820)
-  nightCutoffMinute        Int      @default(1065)
+  nightCutoffMinute        Int      @default(1005)
   nightDeliveryMinute      Int      @default(1170)
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt

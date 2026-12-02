@@ -21,7 +21,7 @@ import { reachedCampusWhere, type ReachedCampusScope } from "@/lib/today-board";
 import { quietCloseDecision, quietCloseTimes } from "@/lib/quiet-close";
 import { REVIEW_REMINDER_OFFSETS_MS } from "@/lib/review-schedule";
 import type { FullOrder } from "@/lib/order-types";
-import { assertOrderingWindowOpen } from "@/lib/order-slots";
+import { assertOrderSlotAvailable, assertOrderingWindowOpen, slotTimesFrom } from "@/lib/order-slots";
 import { isValidIndianMobile, normalizePhone } from "@/lib/spin-wheel";
 import { getSettings } from "@/lib/settings";
 import { todayLabel } from "@/lib/utils";
@@ -243,8 +243,12 @@ export async function createPendingOnlineOrder(details: CustomerDetails, items: 
     throw new PublicError("Orders are closed");
   }
 
+  if (details.orderSlot !== OrderSlot.NIGHT) {
+    throw new PublicError("Only evening delivery is available.");
+  }
   assertHostelDeliveryAllowed(details.deliveryType, campus, details.orderSlot);
   assertOrderingWindowOpen(settings.orderingOpenMinute, settings.orderingCloseMinute);
+  assertOrderSlotAvailable(details.orderSlot, slotTimesFrom(settings));
 
   return prisma.$transaction(async (tx) => {
     const session = await getOrCreateCurrentSession();
@@ -684,6 +688,9 @@ export async function createManualOrder(details: CustomerDetails, items: OrderIt
   const settings = await getSettings();
   const customerPhone = requireNormalizedPhone(details.phone);
   const campus = await resolveCampus(details.campusCode);
+  if (details.orderSlot !== OrderSlot.NIGHT) {
+    throw new PublicError("Only evening delivery is available.");
+  }
   assertHostelDeliveryAllowed(details.deliveryType, campus, details.orderSlot);
   const passcode = generatePasscode();
   const passcodeHash = await hashPasscode(passcode);
