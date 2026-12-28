@@ -217,6 +217,7 @@ async function itemBefore(itemId: string) {
         discountPercent: true,
         available: true,
         sizeLabel: true,
+        isVeg: true,
         courseId: true,
         restaurant: { select: { id: true, name: true, orderMode: true } }
       }
@@ -235,7 +236,8 @@ const ITEM_CHANGES = [
   { key: "description", label: "description", kind: "changed" },
   { key: "imageUrl", label: "photo", kind: "changed" },
   { key: "sizeLabel", label: "size", kind: "text", empty: "no size" },
-  { key: "courseId", label: "course", kind: "changed" }
+  { key: "courseId", label: "course", kind: "changed" },
+  { key: "isVeg", label: "veg mark", kind: "changed" }
 ] as const;
 
 export async function GET(request: Request) {
@@ -394,7 +396,8 @@ export async function POST(request: Request) {
         imageUrl: body.imageUrl,
         // Blank text from the form means "no size" — store null, not "".
         sizeLabel: body.sizeLabel?.trim() || null,
-        sizeOrder: body.sizeOrder
+        sizeOrder: body.sizeOrder,
+        isVeg: body.isVeg
       }
     });
     const subject = await restaurantSubject(item.restaurantId);
@@ -420,7 +423,8 @@ export async function POST(request: Request) {
         discountPercent: body.discountPercent,
         imageUrl: body.imageUrl,
         sizeLabel: body.sizeLabel === undefined ? undefined : body.sizeLabel?.trim() || null,
-        sizeOrder: body.sizeOrder
+        sizeOrder: body.sizeOrder,
+        isVeg: body.isVeg
       }
     });
     // One row per save. The most important thing that moved names the row, so the "price"

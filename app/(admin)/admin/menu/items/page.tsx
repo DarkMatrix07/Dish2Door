@@ -51,6 +51,7 @@ export default async function AdminMenuItemsPage({ searchParams }: { searchParam
               courseId: true,
               sizeLabel: true,
               sizeOrder: true,
+              isVeg: true,
               course: { select: { name: true } }
             },
             orderBy: { name: "asc" }

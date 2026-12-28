@@ -1,24 +1,20 @@
 import Link from "next/link";
 
 const legalLinks = [
-  { href: "/privacy-policy", label: "Privacy Policy" },
-  { href: "/terms-and-conditions", label: "Terms and Conditions" },
-  { href: "/cancellation-refund-policy", label: "Cancellation and Refund" },
+  { href: "/privacy-policy", label: "Privacy" },
+  { href: "/terms-and-conditions", label: "Terms" },
+  { href: "/cancellation-refund-policy", label: "Cancellation and refund" },
   { href: "/contact", label: "Contact" }
 ];
 
-export function SiteFooter() {
+// `barSpace` keeps the last lines clear of the bar fixed to the bottom of the screen.
+export function SiteFooter({ barSpace = "" }: { barSpace?: "" | "pb-28" | "pb-28 lg:pb-6" }) {
   return (
-    <footer className="bg-[#f7f3eb]">
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-7 px-5 py-10 text-sm text-[#6c6458] sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:px-12 lg:py-12">
-        <div>
-          <p className="text-xl font-black tracking-[-0.03em] text-[#171713]">Dish2Door</p>
-          <p className="mt-2">Good food, from campus kitchens to your door.</p>
-        </div>
-        <nav className="flex flex-wrap gap-x-5" aria-label="Legal and support">
-          {legalLinks.map((link) => (
-            <Link key={link.href} href={link.href} className="inline-flex min-h-10 items-center font-semibold transition-colors hover:text-[#c65d24]">{link.label}</Link>
-          ))}
+    <footer className="border-t border-line">
+      <div className={`mx-auto flex max-w-[1200px] flex-col gap-3 px-4 pt-6 text-sm text-ink-2 sm:px-8 md:flex-row md:items-center md:justify-between ${barSpace || "pb-6"}`}>
+        <p><span className="font-extrabold text-ink">Dish2Door</span> · Good food from campus kitchens.</p>
+        <nav className="-mx-1 flex flex-wrap gap-x-4" aria-label="Legal and support">
+          {legalLinks.map((link) => <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center px-1 font-semibold hover:text-brand-deep">{link.label}</Link>)}
         </nav>
       </div>
     </footer>

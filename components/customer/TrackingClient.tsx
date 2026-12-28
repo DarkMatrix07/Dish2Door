@@ -1,12 +1,12 @@
 "use client";
 
-import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
-import Link from "next/link";
-import { ArrowLeft, Check, CheckCircle2, Gift, LockKeyhole, Mail, MapPin, MessageCircle, ReceiptText, RefreshCw, ShieldCheck, Star } from "lucide-react";
+import { motion, useAnimationControls } from "framer-motion";
+import { Check, CheckCircle2, Gift, LockKeyhole, MessageCircle, RefreshCw, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Confetti } from "@/components/customer/Confetti";
 import { SiteNav } from "@/components/customer/SiteNav";
+import { PageShell } from "@/components/customer/PageShell";
 import { SiteFooter } from "@/components/customer/SiteFooter";
 import { readApiJson } from "@/lib/api-client";
 import { reviewLinkProblemMessage } from "@/lib/review-link-messages";
@@ -30,9 +30,9 @@ type Order = {
 type ReviewView = { trackingCode: string; restaurantName: string; items: string[]; alreadyRated: boolean };
 
 const steps = [
-  { key: "ORDER_CONFIRMED", number: "01", label: "Order confirmed", helper: "The kitchen has received your order" },
-  { key: "REACHED_CAMPUS", number: "02", label: "Reached campus", helper: "Your order is ready for handoff" },
-  { key: "DELIVERED", number: "03", label: "Delivered", helper: "Your order has been completed" }
+  { key: "ORDER_CONFIRMED", label: "Kitchen", now: "Your order is confirmed", helper: "The kitchen has received it." },
+  { key: "REACHED_CAMPUS", label: "On campus", now: "Your order has reached campus", helper: "It's ready to be handed over." },
+  { key: "DELIVERED", label: "You", now: "Delivered. Enjoy your food!", helper: "This order is complete." }
 ];
 
 function statusIndex(status: Order["status"]) {
@@ -44,11 +44,11 @@ function statusIndex(status: Order["status"]) {
 function StarRating({ value, onChange, label }: { value: number; onChange: (value: number) => void; label: string }) {
   return (
     <div>
-      <p className="text-sm font-bold text-[#625b50]">{label}</p>
-      <div className="mt-2 flex gap-1">
+      <p className="text-sm font-bold">{label}</p>
+      <div className="-ml-2 flex">
         {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" aria-label={`${n} star${n > 1 ? "s" : ""} for ${label.toLowerCase()}`} onClick={() => onChange(n)} className="rounded-md p-1 transition hover:-translate-y-0.5 active:scale-95">
-            <Star size={29} className={n <= value ? "fill-[#f6b73c] text-[#f6b73c]" : "fill-transparent text-black/15"} />
+          <button key={n} type="button" aria-label={`${n} star${n > 1 ? "s" : ""} for ${label.toLowerCase()}`} onClick={() => onChange(n)} className="press grid h-11 w-11 place-items-center">
+            <Star size={29} className={n <= value ? "fill-gold text-gold" : "fill-transparent text-ink/30"} />
           </button>
         ))}
       </div>
@@ -60,51 +60,17 @@ type RatingDraft = { foodRating: number; deliveryRating: number; review: string 
 
 function RatingCard({ rating, setRating, busy, onSubmit }: { rating: RatingDraft; setRating: (value: RatingDraft) => void; busy: boolean; onSubmit: () => void }) {
   return (
-    <section className="mt-10 overflow-hidden rounded-2xl bg-white shadow-[0_24px_70px_rgba(58,43,22,0.08)]">
-      <div className="flex items-center gap-3 border-b border-black/8 bg-[#fff8e8] px-6 py-4 sm:px-8">
-        <Gift size={18} className="shrink-0 text-[#c65d24]" />
-        <p className="text-sm font-black leading-5">
-          Rate this order — every 3 reviews unlocks a spin on the discount wheel.
-        </p>
+    <section aria-label="Rate your order" className="mt-5 rounded-xl border border-line bg-white p-4 shadow-card">
+      <h2 className="text-lg font-extrabold leading-6">How was your order?</h2>
+      <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-2"><Gift size={15} className="shrink-0 text-brand" /> Every 3 reviews unlock a spin on the discount wheel.</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <StarRating label="Food rating" value={rating.foodRating} onChange={(value) => setRating({ ...rating, foodRating: value })} />
+        <StarRating label="Delivery rating" value={rating.deliveryRating} onChange={(value) => setRating({ ...rating, deliveryRating: value })} />
       </div>
-      <div className="p-6 sm:p-8">
-        <h2 className="text-3xl font-black tracking-[-0.04em]">How was your order?</h2>
-        <p className="mt-3 max-w-lg leading-6 text-[#716a5f]">
-          Takes about ten seconds, and it tells the kitchen and the delivery team what to fix.
-        </p>
-
-        <div className="mt-8 grid gap-8 sm:mt-10 sm:grid-cols-2">
-          <StarRating
-            label="Food rating"
-            value={rating.foodRating}
-            onChange={(value) => setRating({ ...rating, foodRating: value })}
-          />
-          <StarRating
-            label="Delivery rating"
-            value={rating.deliveryRating}
-            onChange={(value) => setRating({ ...rating, deliveryRating: value })}
-          />
-        </div>
-
-        <label className="mt-9 block text-sm font-bold">
-          Optional review
-          <textarea
-            className="mt-3 min-h-28 w-full resize-y rounded-md border border-black/12 bg-[#f7f3eb] p-4 font-normal leading-6 outline-none transition focus:border-[#c65d24] focus:ring-2 focus:ring-[#c65d24]/10"
-            placeholder="Tell us what worked well"
-            value={rating.review}
-            onChange={(event) => setRating({ ...rating, review: event.target.value })}
-          />
-        </label>
-
-        <button
-          type="button"
-          onClick={onSubmit}
-          disabled={busy}
-          className="tracking-dark-link mt-7 flex min-h-12 w-full items-center justify-center rounded-md bg-[#171713] px-6 py-3.5 font-black transition hover:bg-[#c65d24] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-        >
-          {busy ? "Submitting..." : "Submit rating"}
-        </button>
-      </div>
+      <label className="mt-3 block text-sm font-bold">Anything to add? (optional)
+        <textarea className="mt-1.5 min-h-24 w-full resize-y rounded-xl border border-line bg-white p-3 text-base font-normal leading-6 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20" value={rating.review} onChange={(event) => setRating({ ...rating, review: event.target.value })} />
+      </label>
+      <button type="button" onClick={onSubmit} disabled={busy} className="press mt-3 h-12 w-full rounded-xl bg-ink px-6 text-sm font-extrabold text-surface disabled:opacity-60 sm:w-auto">{busy ? "Submitting…" : "Submit rating"}</button>
     </section>
   );
 }
@@ -208,120 +174,103 @@ export function TrackingClient({ trackingCode, reviewToken }: { trackingCode: st
   // unrated the rating card goes at the top rather than below the timeline and items.
   const needsRating = order?.status === "DELIVERED" && !order.rating;
 
+  const thanks = <p className="mt-5 flex items-center gap-2 rounded-xl border border-veg/40 bg-white p-4 text-sm font-bold text-veg"><CheckCircle2 size={18} /> Thanks for rating this order.</p>;
+  const title = "text-[22px] font-extrabold leading-7 tracking-[-0.02em]";
+
   return (
-    <main id="main-content" className="min-h-screen bg-[#f7f3eb] text-[#171713]">
-      <section className="relative border-b border-black/10">
-        <SiteNav />
-        <div className="mx-auto max-w-[1440px] px-5 pb-8 pt-28 sm:px-8 lg:px-12 lg:pt-32">
-          <Link href="/menu" className="inline-flex items-center gap-2 text-sm font-bold text-[#6c6458] transition hover:text-[#c65d24]"><ArrowLeft size={16} /> Back to menu</Link>
-        </div>
-      </section>
-
-      <AnimatePresence mode="wait">
+    <PageShell className="flex flex-col">
+      <SiteNav back={{ href: "/", label: "Back to menu" }} />
+      <div className="mx-auto w-full max-w-2xl flex-1 px-4 pb-16 pt-5 sm:px-8 sm:pt-10">
         {!order && (reviewLoading || reviewView) ? (
-          <motion.section key="review" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mx-auto max-w-[760px] px-5 py-12 pb-24 sm:px-8 lg:py-16">
-            {reviewView ? (
-              <>
-                <span className="rounded-md bg-[#f6b73c] px-3 py-2 font-mono text-xs font-black">{reviewView.trackingCode}</span>
-                <h1 className="mt-5 text-4xl font-black leading-none tracking-[-0.05em] sm:text-6xl">{reviewView.restaurantName}</h1>
-                {reviewView.items.length ? <p className="mt-4 leading-7 text-[#6c6458]">{reviewView.items.join(", ")}</p> : null}
-                {reviewDone ? (
-                  <div className="mt-10 flex items-center gap-3 rounded-xl border border-[#34705a]/20 bg-[#34705a]/8 p-5 font-bold text-[#285d4a]"><CheckCircle2 size={19} /> Thanks for rating this order.</div>
-                ) : (
-                  <RatingCard rating={rating} setRating={setRating} busy={ratingBusy} onSubmit={submitRating} />
-                )}
-                <button type="button" onClick={() => setReviewView(null)} className="mt-8 text-sm font-bold text-[#6c6458] underline underline-offset-4 transition hover:text-[#c65d24]">Track this order with my passcode</button>
-              </>
-            ) : (
-              <p className="py-16 text-center font-bold text-[#6c6458]" role="status">Opening your rating form...</p>
-            )}
-          </motion.section>
+          reviewView ? (
+            <section>
+              <p className="font-mono text-sm font-bold text-ink-2">{reviewView.trackingCode}</p>
+              <h1 className={title}>{reviewView.restaurantName}</h1>
+              {reviewView.items.length ? <p className="mt-1 text-sm leading-6 text-ink-2">{reviewView.items.join(", ")}</p> : null}
+              {reviewDone ? thanks : <RatingCard rating={rating} setRating={setRating} busy={ratingBusy} onSubmit={submitRating} />}
+              <button type="button" onClick={() => setReviewView(null)} className="mt-3 min-h-11 text-sm font-bold text-brand-deep underline underline-offset-2">Track this order with my passcode</button>
+            </section>
+          ) : <p className="py-16 text-center text-sm font-bold text-ink-2" role="status">Opening your rating form…</p>
         ) : !order ? (
-          <motion.section key="locked" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mx-auto grid max-w-[1200px] gap-12 px-5 py-14 sm:px-8 lg:min-h-[620px] lg:grid-cols-[1fr_28rem] lg:items-center lg:gap-20 lg:px-12 lg:py-20">
-            <div>
-              <div className="flex items-center gap-3 text-sm font-semibold text-[#746c5f]"><span className="h-px w-9 bg-[#d97706]" /> Private order access</div>
-              <h1 className="mt-6 max-w-2xl text-5xl font-black leading-[0.92] tracking-[-0.055em] sm:text-7xl lg:text-8xl">Your order.<br /><span className="text-[#c65d24]">Only for you.</span></h1>
-              <p className="mt-7 max-w-xl text-lg leading-8 text-[#6c6458]">Use the four-digit passcode sent with your tracking link. No account or login is needed.</p>
-              <div className="mt-9 flex flex-wrap gap-5 text-sm font-bold text-[#625b50]"><span className="flex items-center gap-2"><ShieldCheck size={17} className="text-[#c65d24]" /> Private details</span><span className="flex items-center gap-2"><MapPin size={17} className="text-[#c65d24]" /> Live status</span></div>
-            </div>
-
-            <motion.div animate={unlockCard} className="rounded-2xl bg-white p-6 shadow-[0_28px_90px_rgba(58,43,22,0.1)] sm:p-8">
-              <span className="grid h-12 w-12 place-items-center rounded-lg bg-[#171713] text-[#f6b73c]"><LockKeyhole size={21} /></span>
-              <h2 className="mt-7 text-2xl font-black tracking-[-0.035em]">Unlock tracking</h2>
-              <p className="mt-2 text-sm leading-6 text-[#716a5f]">Order reference <span className="font-mono font-bold text-[#171713]">{trackingCode}</span></p>
-              {linkProblem ? <p role="status" className="mt-5 rounded-xl border border-[#c65d24]/25 bg-[#fff8e8] p-4 text-sm font-bold leading-6 text-[#7a4a12]">{linkProblem}</p> : null}
-              <div className="mt-5 flex gap-3 rounded-xl border border-[#c65d24]/15 bg-[#c65d24]/[0.06] p-4">
-                <Mail size={18} className="mt-0.5 shrink-0 text-[#c65d24]" />
-                <p className="text-xs leading-5 text-[#625b50]">Your tracking link and passcode were sent by email. If you cannot find the message in your inbox, please check your Spam or Junk folder.</p>
-              </div>
-              <label className="mt-7 block text-sm font-bold">Four-digit passcode
-                <input className="mt-2 h-16 w-full rounded-md border border-black/12 bg-[#f7f3eb] px-4 text-center font-mono text-2xl font-black tracking-[0.45em] outline-none transition placeholder:text-[#bbb4a9] focus:border-[#c65d24] focus:ring-2 focus:ring-[#c65d24]/10" inputMode="numeric" pattern="[0-9]*" maxLength={4} autoComplete="one-time-code" placeholder="0000" value={passcode} onChange={(event) => setPasscode(event.target.value.replace(/\D/g, ""))} onKeyDown={(event) => { if (event.key === "Enter" && passcode.length === 4) void verify(); }} />
+          <motion.section animate={unlockCard} className="mx-auto max-w-md rounded-[20px] border border-line bg-white p-5 shadow-card sm:p-6">
+            <span className="bob grid h-12 w-12 place-items-center rounded-full bg-gold"><LockKeyhole size={20} /></span>
+            <h1 className={`${title} mt-3`}>Track your order</h1>
+            <p className="mt-1 text-sm leading-6 text-ink-2">Order <span className="font-mono font-bold text-ink">{trackingCode}</span>. Enter the four-digit passcode we sent with your tracking link.</p>
+            {linkProblem ? <p role="status" className="mt-3 rounded-xl border border-brand bg-surface p-3 text-sm font-bold leading-5">{linkProblem}</p> : null}
+            <form onSubmit={(event) => { event.preventDefault(); if (passcode.length === 4) void verify(); }}>
+              <label className="mt-4 block text-sm font-bold">Passcode
+                <input className="mt-1.5 h-16 w-full rounded-xl border border-line bg-page px-4 text-center font-mono text-2xl font-bold tracking-[0.45em] outline-none placeholder:text-ink-2/50 focus:border-brand focus:ring-2 focus:ring-brand/20" inputMode="numeric" pattern="[0-9]*" maxLength={4} autoComplete="one-time-code" placeholder="0000" value={passcode} onChange={(event) => setPasscode(event.target.value.replace(/\D/g, ""))} />
               </label>
-              <button type="button" disabled={busy || passcode.length !== 4} onClick={() => verify()} className="tracking-dark-link mt-4 flex min-h-14 w-full items-center justify-between rounded-md bg-[#171713] px-5 font-black transition hover:bg-[#c65d24] disabled:cursor-not-allowed disabled:opacity-40"><span>{busy ? "Checking passcode..." : "View my order"}</span><LockKeyhole size={17} /></button>
-              <p className="mt-4 text-xs leading-5 text-[#8b8479]">Keep this passcode private. Anyone with the link and passcode can view the order.</p>
-            </motion.div>
+              <button type="submit" disabled={busy || passcode.length !== 4} className="press mt-3 h-14 w-full rounded-xl bg-ink text-[15px] font-extrabold text-surface disabled:bg-off disabled:text-ink-2">{busy ? "Checking…" : "View my order"}</button>
+            </form>
+            <p className="mt-3 text-xs leading-5 text-ink-2">Can&apos;t find the message? Check your Spam or Junk folder. Keep the passcode private: anyone with it can see this order.</p>
           </motion.section>
         ) : (
-          <motion.section key="order" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="mx-auto max-w-[1200px] px-5 py-12 pb-24 sm:px-8 lg:px-12 lg:py-16">
+          <>
             {celebrate ? (
               <>
                 <Confetti />
-                <motion.div
-                  initial={{ opacity: 0, y: -12, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ type: "spring", stiffness: 320, damping: 24, delay: 0.15 }}
-                  className="mb-9 flex items-center gap-4 rounded-2xl bg-[#171713] p-5 text-white shadow-[0_24px_60px_rgba(23,23,19,0.22)] sm:p-6"
-                >
-                  <motion.span initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 420, damping: 14, delay: 0.3 }} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#f6b73c] text-[#171713]"><Check size={24} strokeWidth={3} /></motion.span>
-                  <div>
-                    <p className="text-lg font-black tracking-[-0.02em]">Payment received — your order is confirmed!</p>
-                    <p className="mt-0.5 text-sm text-white/60">We&apos;ve sent this tracking link and your passcode by email and WhatsApp.</p>
-                  </div>
-                </motion.div>
+                <p role="status" className="pop mb-4 rounded-xl bg-gold p-4 text-sm font-semibold leading-5"><b className="block text-[15px] font-extrabold">Payment received, your order is confirmed!</b>We&apos;ve sent this tracking link and your passcode by email and WhatsApp.</p>
               </>
             ) : null}
-            <div className="flex flex-col gap-6 border-b border-black/12 pb-9 sm:flex-row sm:items-end sm:justify-between">
-              <div><div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-[#f6b73c] px-3 py-2 font-mono text-xs font-black">{order.trackingCode}</span>{isCancelled ? <span className="rounded-md bg-[#8a342c] px-3 py-2 text-xs font-black text-white">Cancelled</span> : null}</div><h1 className="mt-5 text-4xl font-black leading-none tracking-[-0.05em] sm:text-6xl">{order.restaurant.name}</h1><p className="mt-4 text-[#6c6458]">For {order.customerName} · {order.deliveryType === "HOSTEL" ? `Hostel ${order.hostelBlock}` : "Campus gate"}{order.orderSlot ? ` · ${order.orderSlot === "NIGHT" ? "Evening" : "Afternoon"}` : ""}</p></div>
-              <div className="sm:text-right"><p className="text-sm font-bold text-[#817a70]">Total paid</p><p className="mt-1 text-3xl font-black tracking-[-0.04em] tabular-nums">{formatPaise(order.totalPaise)}</p></div>
-            </div>
-
-            {needsRating ? <RatingCard rating={rating} setRating={setRating} busy={ratingBusy} onSubmit={submitRating} /> : null}
 
             {isCancelled ? (
-              <div className="mt-10 rounded-xl border border-[#8a342c]/20 bg-[#8a342c]/8 p-6"><h2 className="text-xl font-black text-[#6f2923]">This order was cancelled</h2><p className="mt-2 max-w-2xl leading-7 text-[#7c4a45]">Questions about a cancelled order are handled on WhatsApp. Message us with your tracking code <span className="font-mono font-bold">{order.trackingCode}</span> and the phone number you ordered with.</p><a href={`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-md bg-[#25D366] px-4 text-sm font-black text-white transition hover:brightness-105"><MessageCircle size={16} /> Message us on WhatsApp</a></div>
+              <section className="rounded-[20px] border border-nonveg/40 bg-white p-5">
+                <p className="font-mono text-sm font-bold text-ink-2">{order.trackingCode}</p>
+                <h1 className={`${title} mt-1 text-nonveg`}>This order was cancelled</h1>
+                <p className="mt-1 text-sm leading-6 text-ink-2">Questions about it are handled on WhatsApp. Message us with your tracking code and the phone number you ordered with.</p>
+                <a href={`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer" className="press mt-4 inline-flex h-12 items-center gap-2 rounded-xl bg-ink px-5 text-sm font-bold text-surface"><MessageCircle size={17} className="text-gold" /> Message us on WhatsApp</a>
+              </section>
             ) : (
-              <section className="mt-12">
-                <div className="flex flex-wrap items-end justify-between gap-3"><div className="flex items-center gap-3"><h2 className="text-3xl font-black tracking-[-0.04em]">Order status</h2>{order.status !== "DELIVERED" ? <button type="button" disabled={refreshing} onClick={() => verify(undefined, { refresh: true })} aria-label="Refresh order status" className="grid h-9 w-9 place-items-center rounded-full border border-black/12 text-[#6c6458] transition hover:border-black/30 hover:text-[#171713] disabled:opacity-50"><RefreshCw size={15} className={refreshing ? "animate-spin" : ""} /></button> : null}</div><span className="font-mono text-xs text-[#817a70]">STEP {currentIndex + 1} OF 3</span></div>
-                {/* The line fills up to the current step, so progress reads at a glance. */}
-                <div className="mt-7 h-1.5 overflow-hidden rounded-full bg-black/8" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={currentIndex + 1} aria-label="Order progress">
-                  <motion.div initial={{ width: 0 }} animate={{ width: `${((currentIndex + 1) / steps.length) * 100}%` }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.2 }} className="h-full rounded-full bg-[#f6b73c]" />
+              <section aria-label="Order status" className="rise rounded-[20px] bg-ink p-5 text-surface">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-mono text-sm font-bold text-gold">{order.trackingCode}</p>
+                    <h1 key={order.status} className={`rise ${title} mt-1`}>{steps[currentIndex].now}</h1>
+                    <p className="mt-0.5 text-sm text-surface/75">{steps[currentIndex].helper}</p>
+                  </div>
+                  {order.status !== "DELIVERED" ? <button type="button" disabled={refreshing} onClick={() => verify(undefined, { refresh: true })} aria-label="Refresh order status" className="press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/15 disabled:opacity-50"><RefreshCw size={17} className={refreshing ? "animate-spin" : ""} /></button> : null}
                 </div>
-                <div className="mt-4 grid gap-3 md:grid-cols-3">
+                <ol className="mt-5">
                   {steps.map((step, index) => {
-                    const done = index <= currentIndex;
-                    const current = index === currentIndex;
+                    const done = index < currentIndex || order.status === "DELIVERED";
+                    const current = index === currentIndex && !done;
                     return (
-                      <motion.article key={step.key} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + index * 0.08, duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className={`relative min-h-44 rounded-xl border p-5 transition ${current ? "border-[#171713] bg-[#171713] text-white" : done ? "border-[#f6b73c] bg-[#f6b73c]/18" : "border-black/10 bg-white/35"}`}>
-                        {current && order.status !== "DELIVERED" ? <span className="absolute bottom-5 right-5 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.12em] text-[#f6b73c]"><span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#f6b73c] opacity-70" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#f6b73c]" /></span>Now</span> : null}
-                        <div className="flex items-start justify-between"><span className={`font-mono text-xs ${current ? "text-white/50" : "text-[#8c857a]"}`}>{step.number}</span><span className={`grid h-8 w-8 place-items-center rounded-full ${done ? "bg-[#f6b73c] text-[#171713]" : "bg-black/5 text-black/25"}`}>{done ? <Check size={15} strokeWidth={3} /> : null}</span></div>
-                        <h3 className="mt-8 text-lg font-black">{step.label}</h3><p className={`mt-2 text-sm leading-6 ${current ? "text-white/55" : "text-[#716a5f]"}`}>{step.helper}</p>
-                      </motion.article>
+                      <li key={step.key} style={{ animationDelay: `${index * 80}ms` }} aria-current={index === currentIndex ? "step" : undefined} className="rise relative flex min-h-11 items-start gap-3 last:min-h-0">
+                        {index < steps.length - 1 ? <span aria-hidden="true" className={`absolute left-[9px] top-5 h-[calc(100%-20px)] w-0.5 bg-white/20`}>{done ? <span style={{ animationDelay: `${200 + index * 350}ms` }} className="fill-line block h-full w-full bg-gold" /> : null}</span> : null}
+                        <span aria-hidden="true" className={`relative grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${done ? "border-gold bg-gold text-ink" : current ? "border-gold" : "border-white/30"}`}>
+                          {done ? <Check size={12} strokeWidth={4} /> : current ? <span className="h-2 w-2 rounded-full bg-gold motion-safe:animate-pulse" /> : null}
+                        </span>
+                        <span className={`text-[15px] leading-5 ${done || current ? "font-bold" : "text-surface/70"}`}>{step.label}</span>
+                      </li>
                     );
                   })}
-                </div>
+                </ol>
               </section>
             )}
 
-            <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_20rem] lg:gap-16">
-              <section><div className="flex items-center gap-3"><ReceiptText size={20} className="text-[#c65d24]" /><h2 className="text-2xl font-black tracking-[-0.035em]">Your items</h2></div><div className="mt-5 border-y border-black/12">{order.items.map((item) => <div key={item.id} className="grid grid-cols-[2.5rem_1fr_auto] gap-3 border-b border-black/8 py-4 text-sm last:border-0"><span className="font-mono text-[#817a70]">{item.quantity}x</span><span className="font-bold">{item.nameSnapshot}</span><span className="font-black tabular-nums">{formatPaise(item.linePaise)}</span></div>)}</div></section>
-              <aside className="h-fit rounded-xl bg-white p-5"><h2 className="font-black">Delivery details</h2><dl className="mt-4 space-y-4 text-sm"><div><dt className="text-[#817a70]">Delivering to</dt><dd className="mt-1 font-bold">{order.deliveryType === "HOSTEL" ? `Hostel ${order.hostelBlock}` : "Campus gate"}</dd></div><div><dt className="text-[#817a70]">Contact</dt><dd className="mt-1 font-bold">{order.customerPhone}</dd></div>{order.orderSlot ? <div><dt className="text-[#817a70]">Order slot</dt><dd className="mt-1 font-bold">{order.orderSlot === "NIGHT" ? "Evening" : "Afternoon"}</dd></div> : null}</dl></aside>
-            </div>
+            {needsRating ? <RatingCard rating={rating} setRating={setRating} busy={ratingBusy} onSubmit={submitRating} /> : null}
 
-            {order.rating ? <div className="mt-10 flex items-center gap-3 rounded-xl border border-[#34705a]/20 bg-[#34705a]/8 p-5 font-bold text-[#285d4a]"><CheckCircle2 size={19} /> Thanks for rating this order.</div> : null}
-          </motion.section>
+            <section aria-label="Items" className="reveal mt-7">
+              <h2 className="text-lg font-extrabold leading-6">{order.restaurant.name}</h2>
+              <ul className="mt-1">{order.items.map((item) => <li key={item.id} className="flex gap-3 border-b border-line py-3 text-sm"><span className="w-7 shrink-0 font-semibold tabular-nums text-ink-2">{item.quantity}×</span><span className="flex-1 font-bold">{item.nameSnapshot}</span><span className="font-bold tabular-nums">{formatPaise(item.linePaise)}</span></li>)}</ul>
+              <p className="flex justify-between py-3 text-[15px] font-extrabold"><span>Total</span><span className="tabular-nums">{formatPaise(order.totalPaise)}</span></p>
+            </section>
+
+            <section aria-label="Delivery details" className="reveal mt-4">
+              <h2 className="text-lg font-extrabold leading-6">Delivery details</h2>
+              <dl className="mt-2 grid gap-2 text-sm [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&_dd]:text-right [&_dd]:font-bold [&_dt]:text-ink-2">
+                <div><dt>Delivering to</dt><dd>{order.deliveryType === "HOSTEL" ? `Hostel ${order.hostelBlock}` : "Campus gate"}</dd></div>
+                {order.orderSlot ? <div><dt>Delivery</dt><dd>{order.orderSlot === "NIGHT" ? "Evening" : "Afternoon"}</dd></div> : null}
+                <div><dt>Name</dt><dd>{order.customerName}</dd></div>
+                <div><dt>Contact</dt><dd>{order.customerPhone}</dd></div>
+              </dl>
+            </section>
+            {order.rating ? thanks : null}
+          </>
         )}
-      </AnimatePresence>
+      </div>
       <SiteFooter />
-    </main>
+    </PageShell>
   );
 }
