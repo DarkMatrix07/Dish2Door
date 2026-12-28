@@ -1,4 +1,6 @@
+import { ClosedOrders } from "@/components/customer/ClosedOrders";
 import { HomeStore } from "@/components/customer/HomeStore";
+import { QuietPage } from "@/components/customer/QuietPage";
 import { listActiveCampuses, toPublicCampus } from "@/lib/campus";
 import { getFeaturedData } from "@/lib/featured";
 import { getSettings } from "@/lib/settings";
@@ -8,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 async function getHomeData() {
   try {
-    const [settings, campuses, menu, featured] = await Promise.all([getSettings(), listActiveCampuses(), getHomeMenu(), getFeaturedData()]);
+    const [campuses, menu, featured] = await Promise.all([listActiveCampuses(), getHomeMenu(), getFeaturedData()]);
     return {
       ...menu,
       trendingIds: featured.topDishes.map((dish) => dish.id),
@@ -24,8 +26,7 @@ async function getHomeData() {
         kitchenId: combo.restaurantId,
         kitchenName: combo.restaurantName
       })),
-      campuses: campuses.map(toPublicCampus),
-      closed: settings.ordersOpen ? null : { message: settings.closedMessage, contact: settings.contactNumber }
+      campuses: campuses.map(toPublicCampus)
     };
   } catch (error) {
     console.error("[home] menu could not be loaded:", error);
@@ -34,13 +35,19 @@ async function getHomeData() {
 }
 
 export default async function CustomerHomePage() {
+  const settings = await getSettings().catch(() => null);
+  // Gate on the server so no menu is sent to the browser while ordering is closed.
+  if (settings && !settings.ordersOpen) {
+    return <ClosedOrders message={settings.closedMessage} contactNumber={settings.contactNumber} />;
+  }
+
   const data = await getHomeData();
   if (!data) {
     return (
-      <HomeStore
-        kitchens={[]} dishes={[]} trendingIds={[]} valueIds={[]} combos={[]} campuses={[]}
-        closed={{ message: "The menu could not be loaded. Please try again in a minute.", contact: "63022 50978" }}
-      />
+      <QuietPage title="The menu could not be loaded" body="Please try again in a minute.">
+        {/* A plain link on purpose: it reloads the page instead of reusing the failed one. */}
+        <a href="" className="press mt-6 inline-flex h-12 items-center rounded-xl bg-ink px-6 text-sm font-bold text-surface">Try again</a>
+      </QuietPage>
     );
   }
   return <HomeStore {...data} />;

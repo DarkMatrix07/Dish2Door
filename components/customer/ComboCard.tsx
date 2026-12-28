@@ -5,8 +5,8 @@ import type { StoreCombo } from "@/lib/storefront-types";
 import { formatPaise } from "@/lib/utils";
 
 // Wide offer card. The saving is worked out from the dishes' own prices, never typed in.
-export function ComboCard({ combo, quantity, closed, showKitchen = false, eager = false, drift = false, onAdd, onStep, className = "" }: {
-  combo: StoreCombo; quantity: number; closed: boolean; showKitchen?: boolean; eager?: boolean; drift?: boolean;
+export function ComboCard({ combo, quantity, showKitchen = false, eager = false, drift = false, onAdd, onStep, className = "" }: {
+  combo: StoreCombo; quantity: number; showKitchen?: boolean; eager?: boolean; drift?: boolean;
   onAdd: (source: Element) => void; onStep: (delta: number) => void; className?: string;
 }) {
   const saving = combo.separatePaise - combo.pricePaise;
@@ -18,7 +18,7 @@ export function ComboCard({ combo, quantity, closed, showKitchen = false, eager 
         <p className="mt-1 line-clamp-2 text-xs font-medium leading-4">{showKitchen ? `${combo.kitchenName} · ` : ""}{combo.contents}</p>
         <div className="mt-auto flex items-center justify-between gap-2 pt-3">
           <span className="leading-5"><span className="text-[15px] font-extrabold tabular-nums">{formatPaise(combo.pricePaise)}</span>{saving > 0 ? <s className="ml-1.5 text-xs tabular-nums">{formatPaise(combo.separatePaise)}</s> : null}</span>
-          <AddControl quantity={quantity} label={combo.name} soldOut={!combo.available} closed={closed} onAdd={onAdd} onStep={onStep} />
+          <AddControl quantity={quantity} label={combo.name} soldOut={!combo.available} onAdd={onAdd} onStep={onStep} />
         </div>
       </div>
       {/* Absolute, so the text sets the card's height and the photo fills it. */}

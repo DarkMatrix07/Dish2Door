@@ -6,7 +6,6 @@ import { ViewTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { CartBar } from "@/components/customer/CartBar";
-import { ContactNumber } from "@/components/customer/ContactNumber";
 import { ComboCard } from "@/components/customer/ComboCard";
 import { DishCard, DishRow, Photo } from "@/components/customer/DishParts";
 import { DishSheet } from "@/components/customer/DishSheet";
@@ -32,11 +31,9 @@ type Props = {
   valueIds: string[];
   combos: StoreCombo[];
   campuses: CampusPublic[];
-  // Set while the admin has switched ordering off: menus stay browsable, nothing can be added.
-  closed: { message: string; contact: string } | null;
 };
 
-export function HomeStore({ kitchens, dishes, trendingIds, valueIds, combos, campuses, closed }: Props) {
+export function HomeStore({ kitchens, dishes, trendingIds, valueIds, combos, campuses }: Props) {
   const router = useRouter();
   const cart = useCart();
   const { add, step } = cart;
@@ -65,11 +62,10 @@ export function HomeStore({ kitchens, dishes, trendingIds, valueIds, combos, cam
       .slice(0, MAX_RESULTS);
   }, [dishes, search, category]);
 
-  const isClosed = closed !== null;
   const onAdd = useCallback((dish: StoreDish, source: Element) => add(dishCartLine(dish), source), [add]);
   const onStep = useCallback((dish: StoreDish, delta: number) => step(dish.id, delta), [step]);
   const onOpen = useCallback((dish: StoreDish) => setOpenDish(dish), []);
-  const actions = { onAdd, onStep, onOpen, closed: isClosed };
+  const actions = { onAdd, onStep, onOpen };
   const listing = Boolean(search) || category !== null;
 
   function rail(title: string, items: StoreDish[]) {
@@ -111,18 +107,10 @@ export function HomeStore({ kitchens, dishes, trendingIds, valueIds, combos, cam
           </section>
         ) : (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-7">
-            {closed ? (
-              <section className="rounded-xl border border-line bg-tint p-4">
-                <h2 className="text-lg font-extrabold leading-6">Orders are closed for today</h2>
-                <p className="mt-1 text-sm">{closed.message} You can still look through the menus.</p>
-                <p className="mt-2 text-sm font-bold">Contact: <ContactNumber value={closed.contact} /></p>
-              </section>
-            ) : null}
-
             {combos.length ? (
               <section aria-label="Combo offers" className="rise">
                 <div className="rail -mx-4 gap-3 scroll-px-4 px-4 sm:-mx-8 sm:scroll-px-8 sm:px-8">
-                  {combos.map((combo, index) => <ComboCard key={combo.id} combo={combo} showKitchen drift eager={index === 0} closed={isClosed} quantity={cart.quantityOf(`combo:${combo.id}`)} onAdd={(source) => add(comboCartLine(combo), source)} onStep={(delta) => step(`combo:${combo.id}`, delta)} className="w-[88%] max-w-[400px]" />)}
+                  {combos.map((combo, index) => <ComboCard key={combo.id} combo={combo} showKitchen drift eager={index === 0} quantity={cart.quantityOf(`combo:${combo.id}`)} onAdd={(source) => add(comboCartLine(combo), source)} onStep={(delta) => step(`combo:${combo.id}`, delta)} className="w-[88%] max-w-[400px]" />)}
                 </div>
               </section>
             ) : null}
@@ -172,8 +160,8 @@ export function HomeStore({ kitchens, dishes, trendingIds, valueIds, combos, cam
           </div>
         )}
       </div>
-      <DishSheet dish={openDish} quantity={openDish ? cart.quantityOf(openDish.id) : 0} closed={isClosed} linkKitchen onClose={() => setOpenDish(null)} onAdd={onAdd} onStep={onStep} />
-      <CartBar href="/cart" count={cart.count} totalPaise={cart.totalPaise} hidden={openDish !== null || isClosed} />
+      <DishSheet dish={openDish} quantity={openDish ? cart.quantityOf(openDish.id) : 0} linkKitchen onClose={() => setOpenDish(null)} onAdd={onAdd} onStep={onStep} />
+      <CartBar href="/cart" count={cart.count} totalPaise={cart.totalPaise} hidden={openDish !== null} />
       <SiteFooter barSpace="pb-28" />
     </PageShell>
   );

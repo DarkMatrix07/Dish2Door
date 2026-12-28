@@ -5,7 +5,7 @@ import { Sheet } from "@/components/customer/Sheet";
 import type { StoreDish } from "@/lib/storefront-types";
 import Link from "next/link";
 
-export function DishSheet({ dish, quantity, closed, linkKitchen = false, onClose, onAdd, onStep }: Pick<DishActions, "onAdd" | "onStep"> & { dish: StoreDish | null; quantity: number; closed: boolean; linkKitchen?: boolean; onClose: () => void }) {
+export function DishSheet({ dish, quantity, linkKitchen = false, onClose, onAdd, onStep }: Pick<DishActions, "onAdd" | "onStep"> & { dish: StoreDish | null; quantity: number; linkKitchen?: boolean; onClose: () => void }) {
   return (
     <Sheet open={dish !== null} onClose={onClose} label={dish?.name ?? "Dish"} media={dish?.imageUrl ? <div className="aspect-[4/3] overflow-hidden bg-tint"><Photo src={dish.imageUrl} alt={dish.name} width={512} eager dim={!dish.available} /></div> : undefined}>
       {dish ? (
@@ -17,7 +17,7 @@ export function DishSheet({ dish, quantity, closed, linkKitchen = false, onClose
           {dish.description ? <p className="mt-2 text-sm leading-6 text-ink-2">{dish.description}</p> : null}
           <div className="mt-5 flex items-center justify-between gap-4 border-t border-line pt-4">
             <PriceLine pricePaise={dish.pricePaise} discountPercent={dish.discountPercent} />
-            <AddControl className="w-[120px]" quantity={quantity} label={dish.name} soldOut={!dish.available} closed={closed} onAdd={(source) => onAdd(dish, source)} onStep={(delta) => onStep(dish, delta)} />
+            <AddControl className="w-[120px]" quantity={quantity} label={dish.name} soldOut={!dish.available} onAdd={(source) => onAdd(dish, source)} onStep={(delta) => onStep(dish, delta)} />
           </div>
         </div>
       ) : null}

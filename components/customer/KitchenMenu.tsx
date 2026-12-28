@@ -24,7 +24,7 @@ type Diet = "all" | "veg" | "nonveg";
 // well be vegetarian, so it is not offered.
 const DIET_FILTER_MIN_SHARE = 0.6;
 
-export function KitchenMenu({ kitchen, campuses, closed }: { kitchen: Kitchen; campuses: CampusPublic[]; closed: boolean }) {
+export function KitchenMenu({ kitchen, campuses }: { kitchen: Kitchen; campuses: CampusPublic[] }) {
   const cart = useCart();
   const { add, step } = cart;
   const [query, setQuery] = useState("");
@@ -94,7 +94,6 @@ export function KitchenMenu({ kitchen, campuses, closed }: { kitchen: Kitchen; c
       <SiteNav campuses={campuses} back={{ href: "/", label: "All kitchens" }} />
       <div className="mx-auto max-w-[1200px] px-4 pb-10 sm:px-8">
         <KitchenHero id={kitchen.id} name={kitchen.name} description={kitchen.description} imageUrl={kitchen.imageUrl} large />
-        {closed ? <p className="mt-3 rounded-xl border border-line bg-tint px-4 py-3 text-sm font-bold">Orders are closed for today. You can still look through the menu.</p> : null}
 
         <div className="stick sticky top-14 z-30 -mx-4 border-b border-line px-4 pb-2.5 pt-3 sm:-mx-8 sm:px-8">
           <label className="relative block">
@@ -123,14 +122,14 @@ export function KitchenMenu({ kitchen, campuses, closed }: { kitchen: Kitchen; c
               <section id="section-combos" data-section="combos" className="scroll-mt-[180px] pt-6">
                 <h2 className="text-lg font-extrabold leading-6">Combos</h2>
                 <div className="mt-3 grid gap-3">
-                  {kitchen.combos.map((combo) => <ComboCard key={combo.id} combo={combo} closed={closed} quantity={cart.quantityOf(`combo:${combo.id}`)} onAdd={(source) => add(comboCartLine(combo), source)} onStep={(delta) => step(`combo:${combo.id}`, delta)} />)}
+                  {kitchen.combos.map((combo) => <ComboCard key={combo.id} combo={combo} quantity={cart.quantityOf(`combo:${combo.id}`)} onAdd={(source) => add(comboCartLine(combo), source)} onStep={(delta) => step(`combo:${combo.id}`, delta)} />)}
                 </div>
               </section>
             ) : null}
             {sections.map((section) => (
               <section key={section.id} id={`section-${section.id}`} data-section={section.id} className="scroll-mt-[180px] pt-6 [content-visibility:auto]" style={{ containIntrinsicSize: `auto ${48 + section.dishes.length * 155}px` }}>
                 <h2 className="text-lg font-extrabold leading-6">{section.name} <span className="text-sm font-semibold text-ink-2">({section.dishes.length})</span></h2>
-                {section.dishes.map((dish) => <DishRow key={dish.id} dish={dish} quantity={cart.quantityOf(dish.id)} closed={closed} onAdd={onAdd} onStep={onStep} onOpen={onOpen} />)}
+                {section.dishes.map((dish) => <DishRow key={dish.id} dish={dish} quantity={cart.quantityOf(dish.id)} onAdd={onAdd} onStep={onStep} onOpen={onOpen} />)}
               </section>
             ))}
             {!sections.length && !showCombos ? (
@@ -165,7 +164,7 @@ export function KitchenMenu({ kitchen, campuses, closed }: { kitchen: Kitchen; c
 
       {jumps.length > 2 ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center pb-[calc(1rem+env(safe-area-inset-bottom))] lg:hidden">
-          <button type="button" aria-haspopup="dialog" onClick={() => setMenuOpen(true)} className={`pointer-events-auto flex h-11 items-center gap-2 rounded-full border border-line bg-white px-5 text-sm font-extrabold shadow-float transition-transform duration-[240ms] ease-out-soft ${cart.count > 0 && !closed ? "-translate-y-[68px]" : ""}`}><ListFilter size={16} /> Menu</button>
+          <button type="button" aria-haspopup="dialog" onClick={() => setMenuOpen(true)} className={`pointer-events-auto flex h-11 items-center gap-2 rounded-full border border-line bg-white px-5 text-sm font-extrabold shadow-float transition-transform duration-[240ms] ease-out-soft ${cart.count > 0 ? "-translate-y-[68px]" : ""}`}><ListFilter size={16} /> Menu</button>
         </div>
       ) : null}
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} label="Menu sections">
@@ -174,8 +173,8 @@ export function KitchenMenu({ kitchen, campuses, closed }: { kitchen: Kitchen; c
           <ul className="mt-2">{jumps.map((jump) => <li key={jump.id}><button type="button" onClick={() => jumpTo(jump.id)} className={`flex min-h-12 w-full items-center justify-between border-b border-line text-left text-[15px] ${jump.id === current ? "font-extrabold" : "font-semibold text-ink-2"}`}>{jump.name}<span className="tabular-nums">{jump.count}</span></button></li>)}</ul>
         </div>
       </Sheet>
-      <DishSheet dish={openDish} quantity={openDish ? cart.quantityOf(openDish.id) : 0} closed={closed} onClose={() => setOpenDish(null)} onAdd={onAdd} onStep={onStep} />
-      <CartBar href="/cart" count={cart.count} totalPaise={cart.totalPaise} hidden={openDish !== null || menuOpen || closed} className="lg:hidden" />
+      <DishSheet dish={openDish} quantity={openDish ? cart.quantityOf(openDish.id) : 0} onClose={() => setOpenDish(null)} onAdd={onAdd} onStep={onStep} />
+      <CartBar href="/cart" count={cart.count} totalPaise={cart.totalPaise} hidden={openDish !== null || menuOpen} className="lg:hidden" />
       <SiteFooter barSpace="pb-28 lg:pb-6" />
     </PageShell>
   );

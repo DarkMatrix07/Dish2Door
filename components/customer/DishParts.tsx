@@ -41,18 +41,17 @@ export function PriceLine({ pricePaise, discountPercent }: { pricePaise: number;
 
 // Add, or − n + once it is in the cart. Both are the same size, so swapping one for the
 // other never moves the card. The invisible ::after makes each a full 44px target.
-export function AddControl({ quantity, label, soldOut = false, closed = false, onAdd, onStep, className = "w-[92px]" }: {
+export function AddControl({ quantity, label, soldOut = false, onAdd, onStep, className = "w-[92px]" }: {
   quantity: number;
   label: string;
   soldOut?: boolean;
-  closed?: boolean;
   onAdd: (source: Element) => void;
   onStep: (delta: number) => void;
   className?: string;
 }) {
   const target = "relative after:absolute after:-inset-y-1 after:inset-x-0";
-  if (soldOut || closed) {
-    return <span className={`grid h-9 place-items-center rounded-lg bg-off text-xs font-bold text-ink-2 ${className}`}>{soldOut ? "Sold out" : "Closed"}</span>;
+  if (soldOut) {
+    return <span className={`grid h-9 place-items-center rounded-lg bg-off text-xs font-bold text-ink-2 ${className}`}>Sold out</span>;
   }
   if (quantity > 0) {
     return (
@@ -76,11 +75,11 @@ export type DishActions = {
   onOpen: (dish: StoreDish) => void;
 };
 
-type DishProps = DishActions & { dish: StoreDish; quantity: number; closed: boolean; showKitchen?: boolean };
+type DishProps = DishActions & { dish: StoreDish; quantity: number; showKitchen?: boolean };
 
 // Memoised: adding one dish re-renders that dish, not the other 260.
-export const DishRow = memo(function DishRow({ dish, quantity, closed, showKitchen = false, onAdd, onStep, onOpen }: DishProps) {
-  const control = <AddControl quantity={quantity} label={dish.name} soldOut={!dish.available} closed={closed} onAdd={(source) => onAdd(dish, source)} onStep={(delta) => onStep(dish, delta)} />;
+export const DishRow = memo(function DishRow({ dish, quantity, showKitchen = false, onAdd, onStep, onOpen }: DishProps) {
+  const control = <AddControl quantity={quantity} label={dish.name} soldOut={!dish.available} onAdd={(source) => onAdd(dish, source)} onStep={(delta) => onStep(dish, delta)} />;
   return (
     <article className={`reveal group flex gap-4 border-b border-line py-4 ${dish.available ? "" : "text-ink-2"}`}>
       <button type="button" onClick={() => onOpen(dish)} className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left">
@@ -99,7 +98,7 @@ export const DishRow = memo(function DishRow({ dish, quantity, closed, showKitch
   );
 });
 
-export const DishCard = memo(function DishCard({ dish, quantity, closed, onAdd, onStep, onOpen }: DishProps) {
+export const DishCard = memo(function DishCard({ dish, quantity, onAdd, onStep, onOpen }: DishProps) {
   return (
     <article className="group flex w-[148px] flex-col overflow-hidden rounded-xl border border-line bg-white shadow-card sm:w-[180px]">
       <button type="button" onClick={() => onOpen(dish)} className="flex flex-1 flex-col text-left">
@@ -110,7 +109,7 @@ export const DishCard = memo(function DishCard({ dish, quantity, closed, onAdd, 
           <span className="mt-1"><PriceLine pricePaise={dish.pricePaise} discountPercent={dish.discountPercent} /></span>
         </span>
       </button>
-      <div className="p-2.5"><AddControl className="w-full" quantity={quantity} label={dish.name} soldOut={!dish.available} closed={closed} onAdd={(source) => onAdd(dish, source)} onStep={(delta) => onStep(dish, delta)} /></div>
+      <div className="p-2.5"><AddControl className="w-full" quantity={quantity} label={dish.name} soldOut={!dish.available} onAdd={(source) => onAdd(dish, source)} onStep={(delta) => onStep(dish, delta)} /></div>
     </article>
   );
 });
