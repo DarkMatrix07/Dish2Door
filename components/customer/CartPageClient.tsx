@@ -1,23 +1,23 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, GraduationCap, MailCheck, MapPin, Minus, Plus, ShieldCheck, ShoppingBag, Star, Trash2, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, MailCheck, MapPin, ShoppingBag, Star, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { SiteNav } from "@/components/customer/SiteNav";
+import { PageShell } from "@/components/customer/PageShell";
 import { SiteFooter } from "@/components/customer/SiteFooter";
 import { HostelPicker } from "@/components/customer/HostelPicker";
 import { RememberDetails } from "@/components/customer/RememberDetails";
 import { SpinWheel } from "@/components/customer/SpinWheel";
-import { Dropdown } from "@/components/ui/dropdown";
 import { clearStoredCart, MAX_LINE_QUANTITY, readStoredCart, writeStoredCart, type StoredCartItem } from "@/lib/cart";
 import { forgetStoredIdentity, readStoredIdentity, writeStoredIdentity, type CustomerIdentity } from "@/lib/customer-identity";
 import { readStoredCampus, writeStoredCampus, type CampusPublic } from "@/lib/customer-campus";
 import { formatIndiaMinutes, getIndiaMinutes, type SlotTimes } from "@/lib/order-slots";
 import { getCheckoutAttempt, markCheckoutPending, completeCheckoutAttempt, claimCheckout, releaseCheckout, hasPendingCheckout, getPendingCheckout, saveCheckoutProof, completePendingCheckout, markCheckoutTerminal } from "@/lib/checkout-attempt-client";
-import { AnimatedPaise } from "@/components/customer/AnimatedPaise";
-import { FadeImage } from "@/components/customer/FadeImage";
+import { AddControl, Photo } from "@/components/customer/DishParts";
+import { Sheet } from "@/components/customer/Sheet";
 import { tapFeedback } from "@/lib/cart-feedback";
 import { formatPaise } from "@/lib/utils";
 import { SUPPORT_WHATSAPP_NUMBER } from "@/lib/whatsapp-order";
@@ -47,7 +47,7 @@ function loadRazorpayScript() {
   });
 }
 
-const fieldClass = "h-12 w-full rounded-md border border-black/12 bg-white/75 px-4 text-sm font-medium text-[#171713] outline-none transition placeholder:text-[#a29b90] focus:border-[#c65d24] focus:ring-2 focus:ring-[#c65d24]/10";
+const fieldClass = "h-12 w-full rounded-xl border border-line bg-white px-4 text-base font-medium outline-none placeholder:text-ink-2/70 focus:border-brand focus:ring-2 focus:ring-brand/20";
 
 export function CartPageClient({
   campuses,
@@ -98,16 +98,20 @@ export function CartPageClient({
   useEffect(() => setAwaitingCapture(hasPendingCheckout()), []);
 
   useEffect(() => {
-    const stored = readStoredCampus();
-    if (stored && campuses.some((entry) => entry.code === stored)) setCampusCode(stored);
+    const sync = () => {
+      const stored = readStoredCampus();
+      if (stored && campuses.some((entry) => entry.code === stored)) setCampusCode(stored);
+    };
+    sync();
+    // The campus can also be changed from the header.
+    window.addEventListener("dish2door-campus-updated", sync);
+    return () => window.removeEventListener("dish2door-campus-updated", sync);
   }, [campuses]);
 
   function chooseCampus(code: string) {
     setCampusCode(code);
     writeStoredCampus(code);
   }
-
-  const campusOptions = useMemo(() => campuses.map((entry) => ({ value: entry.code, label: entry.name })), [campuses]);
 
   const evening = slotTimes.NIGHT;
   const eveningClosed = indiaMinutes !== null && (indiaMinutes < evening.openMinutes || indiaMinutes >= evening.cutoffMinutes);
@@ -208,27 +212,6 @@ export function CartPageClient({
       return current;
     });
   }, [indiaMinutes, slotTimes]);
-
-  useEffect(() => {
-    if (!identityGateOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previousOverflow; };
-  }, [identityGateOpen]);
-
-  useEffect(() => {
-    if (!confirmEmailOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setConfirmEmailOpen(false);
-    };
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [confirmEmailOpen]);
 
   function persist(nextCart: StoredCartItem[]) {
     setCart(nextCart);
@@ -532,245 +515,193 @@ export function CartPageClient({
     }
   }
 
+  const closedNow = orderingClosed || eveningClosed;
+  const payDisabled = busy || awaitingCapture || closedNow;
+  const payLabel = awaitingCapture ? (expiredCheckout ? "Checkout timed out" : "Payment pending") : busy ? "Starting payment…" : closedNow ? "Ordering closed" : "Pay securely";
+  const payButton = (className: string) => (
+    <button type="button" disabled={payDisabled} onClick={reviewEmailBeforePayment} className={`press ${payDisabled ? "" : "shine"} flex h-14 items-center justify-center gap-2 rounded-xl bg-ink px-5 text-[15px] font-extrabold text-surface disabled:cursor-not-allowed disabled:bg-off disabled:text-ink-2 ${className}`}>
+      {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-ink/20 border-t-ink" aria-hidden="true" /> : null}{payLabel}
+    </button>
+  );
+  const heading = "text-lg font-extrabold leading-6";
+
   return (
-    <main id="main-content" className="min-h-screen bg-[#f7f3eb] text-[#171713]">
-      <section className="relative border-b border-black/10">
-        <SiteNav />
-        <div className="mx-auto max-w-[1440px] px-5 pb-10 pt-32 sm:px-8 lg:px-12 lg:pb-14 lg:pt-40">
-          <Link href="/menu" className="inline-flex items-center gap-2 text-sm font-bold text-[#6c6458] transition hover:text-[#c65d24]"><ArrowLeft size={16} /> Continue browsing</Link>
-          <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div><h1 className="text-5xl font-black leading-none tracking-[-0.055em] sm:text-7xl lg:text-8xl">Your order.</h1><p className="mt-4 max-w-xl text-lg leading-8 text-[#6c6458]">Review every detail before payment. We will send your private tracking link after confirmation.</p></div>
-            {cart.length ? <p className="font-mono text-xs text-[#817a70]">{cart.reduce((sum, item) => sum + item.quantity, 0).toString().padStart(2, "0")} ITEMS</p> : null}
-          </div>
-        </div>
-      </section>
+    <PageShell>
+      <SiteNav campuses={campuses} back={{ href: "/", label: "Continue browsing" }} />
+      <div className="mx-auto max-w-[1200px] px-4 pb-10 pt-4 sm:px-8 lg:pb-16 lg:pt-8">
+        <Link href="/" transitionTypes={["nav-back"]} className="hidden min-h-11 items-center gap-2 text-sm font-bold text-ink-2 hover:text-brand-deep sm:inline-flex"><ArrowLeft size={16} /> Continue browsing</Link>
+        <h1 className="text-[22px] font-extrabold leading-7 tracking-[-0.02em] sm:text-[32px] sm:leading-[38px]">Your cart</h1>
 
-      {!cart.length ? (
-        <section className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 lg:px-12 lg:py-24">
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="grid min-h-96 place-items-center rounded-2xl border border-dashed border-black/15 bg-white/40 px-6 text-center">
-            <div><span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#e9e5dd]"><ShoppingBag size={22} /></span><h2 className="mt-6 text-3xl font-black tracking-[-0.04em]">Nothing in your cart yet</h2><p className="mx-auto mt-3 max-w-sm leading-7 text-[#716a5f]">Choose a restaurant and add a few favourites. Your order will wait here.</p><Link href="/menu" className="cart-dark-link mt-7 inline-flex h-12 items-center gap-4 rounded-md bg-[#171713] px-6 font-bold transition hover:-translate-y-0.5 hover:bg-[#c65d24]">Browse the menu <ArrowRight size={17} /></Link></div>
-          </motion.div>
-        </section>
-      ) : (
-        <section className="mx-auto grid max-w-[1440px] gap-12 px-5 py-10 pb-24 sm:px-8 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-16 lg:px-12 lg:py-16">
-          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
-            <div className="flex items-center justify-between border-b border-black/12 pb-4"><h2 className="text-2xl font-black tracking-[-0.035em]">From {cart[0]?.restaurantName}</h2><button type="button" onClick={emptyCart} className="inline-flex min-h-10 items-center gap-2 text-sm font-bold text-[#8a342c] transition hover:text-[#b23f32]"><Trash2 size={15} /> Clear cart</button></div>
-            <div>
-              {/* Removing a line (− to zero) slides it out and closes the gap, instead of
-                  the list jumping. */}
-              <AnimatePresence initial={false}>
-              {cart.map((item) => (
-                <motion.article
-                  layout
-                  key={item.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, x: -40, height: 0, paddingTop: 0, paddingBottom: 0, borderBottomWidth: 0, transition: { duration: 0.28, ease: [0.4, 0, 0.2, 1] } }}
-                  className="grid grid-cols-[6.5rem_1fr] gap-4 overflow-hidden border-b border-black/10 py-6 sm:grid-cols-[7.5rem_1fr_auto] sm:items-center sm:gap-6"
-                >
-                  <div className="overflow-hidden rounded-xl bg-[#e9e3d8]"><FadeImage alt={item.name} className="h-28 w-full object-cover" src={item.imageUrl ?? "/dish-placeholder.webp"} /></div>
-                  <div className="min-w-0"><h3 className="text-lg font-black tracking-[-0.025em] sm:text-xl">{item.name}</h3>{item.description ? <p className="mt-1 line-clamp-2 text-sm leading-6 text-[#716a5f]">{item.description}</p> : null}<div className="mt-3 flex items-center gap-2"><span className="font-black tabular-nums">{formatPaise(discountedUnitPrice(item))}</span>{item.discountPercent ? <span className="text-sm text-[#9a9388] line-through">{formatPaise(item.pricePaise)}</span> : null}</div></div>
-                  <div className="col-span-2 flex items-center justify-between sm:col-span-1 sm:flex-col sm:items-end sm:gap-3">
-                    <div className="flex h-10 items-center rounded-md border border-black/12 bg-white/70"><button type="button" aria-label={`Decrease ${item.name}`} onClick={() => updateQty(item.id, -1)} className="grid h-10 w-10 place-items-center transition hover:bg-[#f6b73c]"><Minus size={14} /></button><span className="w-8 overflow-hidden text-center text-sm font-black tabular-nums"><motion.span key={item.quantity} initial={{ y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.18 }} className="inline-block">{item.quantity}</motion.span></span><button type="button" aria-label={`Increase ${item.name}`} onClick={() => updateQty(item.id, 1)} className="grid h-10 w-10 place-items-center transition hover:bg-[#f6b73c]"><Plus size={14} /></button></div>
-                    <AnimatedPaise value={discountedUnitPrice(item) * item.quantity} className="text-lg font-black tabular-nums" />
-                  </div>
-                </motion.article>
-              ))}
-              </AnimatePresence>
-            </div>
+        {awaitingCapture ? (
+          <section role="status" className="mt-4 max-w-2xl rounded-xl border border-brand bg-white p-4">
+            <h2 className="flex items-center gap-2 text-[15px] font-extrabold"><AlertTriangle size={17} className="shrink-0 text-brand" /> {expiredCheckout ? "Your last payment window timed out" : "We're confirming your last payment"}</h2>
+            {expiredCheckout ? (
+              <>
+                <p className="mt-1 text-sm leading-6 text-ink-2">If no money left your account, start a fresh payment. If money was deducted, don&apos;t pay again. Message us and we&apos;ll sort it out.</p>
+                <button type="button" disabled={checkingPayment} onClick={cancelExpiredCheckout} className="press mt-3 min-h-12 w-full rounded-xl bg-ink px-4 text-sm font-bold text-surface disabled:opacity-50">{checkingPayment ? "Cancelling…" : "No money was deducted, start again"}</button>
+                <a href={`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer" className="mt-1 flex min-h-11 items-center justify-center text-sm font-bold text-brand-deep underline underline-offset-2">Money was deducted? Message us on WhatsApp</a>
+              </>
+            ) : (
+              <>
+                <p className="mt-1 text-sm leading-6 text-ink-2">Please don&apos;t pay again. Your passcode will arrive by email and WhatsApp.</p>
+                <button type="button" disabled={checkingPayment} onClick={checkPaymentStatus} className="press mt-3 min-h-12 w-full rounded-xl border border-ink bg-white px-4 text-sm font-bold disabled:opacity-50">{checkingPayment ? "Checking payment…" : "Check payment status"}</button>
+              </>
+            )}
+          </section>
+        ) : null}
 
-            {campuses.length > 1 ? (
-              <div className="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/12 bg-white/50 px-4 py-3">
-                <span className="inline-flex items-center gap-2 text-sm font-bold">
-                  <GraduationCap size={17} className="text-[#c65d24]" /> Your campus
-                </span>
-                <Dropdown tone="customer" ariaLabel="Your campus" className="w-auto min-w-44" value={campus.code} onChange={chooseCampus} options={campusOptions} />
-              </div>
-            ) : null}
+        {!cart.length ? (
+          <section className="rise mt-2">
+            <span aria-hidden="true" className="bob mb-5 mt-5 grid h-20 w-20 place-items-center rounded-full bg-gold"><ShoppingBag size={32} /></span>
+            <p className="text-sm leading-6 text-ink-2">Nothing here yet. Pick a kitchen and add a few favourites.</p>
+            <Link href="/" transitionTypes={["nav-back"]} className="press mt-4 inline-flex h-12 items-center rounded-xl bg-ink px-6 text-sm font-bold text-surface">Browse kitchens</Link>
+          </section>
+        ) : (
+          <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-7 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12">
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-7">
+              <section aria-label="Items">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className={heading}>From {cart[0]?.restaurantName}</h2>
+                  <button type="button" onClick={emptyCart} className="min-h-11 shrink-0 text-sm font-bold text-ink-2 underline underline-offset-2 hover:text-ink">Clear cart</button>
+                </div>
+                <ul>
+                  {cart.map((item) => (
+                    <li key={item.id} className="rise flex items-center gap-3 border-b border-line py-3">
+                      <span className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-tint"><Photo src={item.imageUrl} alt="" width={64} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15px] font-bold leading-5">{item.name}</span>
+                        {item.kind === "combo" && item.description ? <span className="line-clamp-2 text-xs leading-4 text-ink-2">{item.description}</span> : null}
+                        <span className="mt-0.5 flex items-center gap-1.5 text-[15px] font-extrabold tabular-nums">{formatPaise(discountedUnitPrice(item) * item.quantity)}{item.discountPercent ? <s className="text-xs font-semibold text-ink-2">{formatPaise(item.pricePaise * item.quantity)}</s> : null}</span>
+                      </span>
+                      <AddControl className="w-[100px] shrink-0" quantity={item.quantity} label={item.name} onAdd={() => undefined} onStep={(delta) => updateQty(item.id, delta)} />
+                    </li>
+                  ))}
+                </ul>
+                <Link href={`/kitchen/${cart[0]?.restaurantId}`} transitionTypes={["nav-back"]} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-deep">Add more from this kitchen</Link>
+              </section>
 
-            <div className="mt-12">
-              <h2 className="text-3xl font-black tracking-[-0.04em]">Where should we send it?</h2>
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                {[{ value: "GATE", title: "Campus gate", copy: "Meet us at the campus gate" }, { value: "HOSTEL", title: "Your hostel", copy: "We bring it to your block" }].map((option) => {
-                  // Hostel delivery is switched off per campus until that campus has
-                  // delivery staff; the option stays visible so customers know it's planned.
-                  const locked = option.value === "HOSTEL" && !campus.hostelDeliveryEnabled;
-                  const selected = customer.deliveryType === option.value;
-                  return (
-                  <button key={option.value} type="button" disabled={locked} aria-disabled={locked} onClick={() => { if (locked) return; setCustomer({ ...customer, deliveryType: option.value, hostelBlock: option.value === "HOSTEL" ? customer.hostelBlock : "" }); }} className={`relative rounded-xl border p-5 text-left transition ${locked ? "cursor-not-allowed border-black/8 bg-black/[0.035] text-[#9a9388]" : selected ? "border-[#171713] bg-[#171713] text-white" : "border-black/12 bg-white/40 hover:border-black/30"}`}>
-                    <MapPin size={20} className={locked ? "text-[#b3ada2]" : selected ? "text-[#f6b73c]" : "text-[#c65d24]"} /><span className="mt-5 block font-black">{option.title}</span><span className={`mt-1 block text-sm ${locked ? "text-[#9a9388]" : selected ? "text-white/55" : "text-[#716a5f]"}`}>{locked ? "Not available yet" : option.copy}</span>
-                    {locked ? <span className="absolute right-3 top-3 rounded-full bg-[#f6b73c] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em] text-[#171713]">Coming soon</span> : selected ? <Check className="absolute right-4 top-4 text-[#f6b73c]" size={17} /> : null}
-                  </button>
-                  );
-                })}
-              </div>
-
-              <div className="mt-8 grid gap-5 sm:grid-cols-2">
-                <label className="text-sm font-bold">Full name<input className={`${fieldClass} mt-2`} autoComplete="name" value={customer.name} onChange={(event) => setCustomer({ ...customer, name: event.target.value })} placeholder="Your name" /></label>
-                <label className="text-sm font-bold">Phone number<input className={`${fieldClass} mt-2`} inputMode="tel" autoComplete="tel" value={customer.phone} onChange={(event) => setCustomer({ ...customer, phone: event.target.value })} placeholder="10-digit number" /></label>
-                <label className="text-sm font-bold sm:col-span-2">Email address<input className={`${fieldClass} mt-2`} type="email" autoComplete="email" value={customer.email} onChange={(event) => setCustomer({ ...customer, email: event.target.value })} placeholder="you@example.com" /></label>
-                <AnimatePresence>{customer.deliveryType === "HOSTEL" ? <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="sm:col-span-2"><HostelPicker value={customer.hostelBlock} onChange={(hostelBlock) => setCustomer({ ...customer, hostelBlock })} /></motion.div> : null}</AnimatePresence>
-              </div>
-
-              <div className="mt-8">
-                <p className="text-sm font-bold">Evening delivery</p>
-                <p className="mt-1 text-sm text-[#716a5f]">This is the only delivery. An admin sets the times.</p>
-                {orderingClosed ? (
-                  <div className="mt-2 rounded-md border border-[#8a342c]/20 bg-[#8a342c]/[0.06] px-4 py-3 text-sm font-semibold text-[#8a342c]">
-                    Ordering is closed right now. We accept orders between {formatIndiaMinutes(windowOpenMinute)} and {formatIndiaMinutes(windowCloseMinute)} (IST).
+              <section aria-label="Delivery" className="reveal">
+                <h2 className={heading}>Where should we bring it?</h2>
+                <p className="mt-0.5 text-sm text-ink-2">Evening delivery, by {formatIndiaMinutes(evening.deliveryMinutes)}.</p>
+                {campuses.length > 1 ? (
+                  <div role="group" aria-label="Your campus" className="mt-3 flex flex-wrap gap-2">
+                    {campuses.map((entry) => <button key={entry.code} type="button" aria-pressed={entry.code === campus.code} onClick={() => chooseCampus(entry.code)} className={`press h-11 rounded-full border px-4 text-sm font-bold ${entry.code === campus.code ? "border-ink bg-ink text-surface" : "border-line bg-white text-ink-2"}`}>{entry.name}</button>)}
                   </div>
                 ) : null}
-                <div className={`mt-2 rounded-md border px-4 py-4 ${eveningClosed || orderingClosed ? "border-black/8 bg-black/[0.035] text-[#9a9388]" : "border-[#f6b73c] bg-[#f6b73c] text-[#171713]"}`}>
-                  <span className="block text-sm font-black">Evening</span>
-                  <span className={`mt-1 block text-xs font-medium ${eveningClosed || orderingClosed ? "text-[#9a9388]" : "text-[#171713]/70"}`}>Orders from {formatIndiaMinutes(evening.openMinutes)} to {formatIndiaMinutes(evening.cutoffMinutes)}</span>
-                  <span className={`block text-xs font-bold ${eveningClosed || orderingClosed ? "text-[#9a9388]" : "text-[#171713]"}`}>{evening.deliveryLabel}</span>
-                  {eveningClosed && !orderingClosed ? <span className="mt-2 block w-fit rounded-full bg-[#8a342c]/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-[#8a342c]">Closed</span> : null}
+                <div role="group" aria-label="Delivery type" className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-tint p-1">
+                  {[{ value: "GATE", title: "Campus gate" }, { value: "HOSTEL", title: "Your hostel" }].map((option) => {
+                    // Hostel delivery is switched off per campus until that campus has
+                    // delivery staff; the option stays visible so customers know it's planned.
+                    const locked = option.value === "HOSTEL" && !campus.hostelDeliveryEnabled;
+                    const selected = customer.deliveryType === option.value;
+                    return (
+                      <button key={option.value} type="button" disabled={locked} aria-pressed={selected} onClick={() => setCustomer({ ...customer, deliveryType: option.value, hostelBlock: option.value === "HOSTEL" ? customer.hostelBlock : "" })} className={`press min-h-12 rounded-lg px-2 text-sm font-bold ${selected ? "bg-white shadow-card" : "text-ink-2"}`}>
+                        {option.title}{locked ? <span className="block text-xs font-semibold">Coming soon</span> : null}
+                      </button>
+                    );
+                  })}
                 </div>
-              </div>
-            </div>
-          </motion.div>
+                {customer.deliveryType === "HOSTEL"
+                  ? <div className="mt-3"><HostelPicker value={customer.hostelBlock} onChange={(hostelBlock) => setCustomer({ ...customer, hostelBlock })} /></div>
+                  : <p className="mt-2 flex items-center gap-1.5 text-sm text-ink-2"><MapPin size={15} className="text-brand" /> Meet us at the {campus.name} gate.</p>}
+              </section>
 
-          <aside className="h-fit rounded-2xl bg-white p-5 shadow-[0_24px_70px_rgba(58,43,22,0.09)] lg:sticky lg:top-6 sm:p-6">
-            <div className="flex items-center justify-between"><h2 className="text-2xl font-black tracking-[-0.035em]">Payment summary</h2><ShieldCheck size={21} className="text-[#c65d24]" /></div>
-            <div className="mt-6 border-y border-black/10 py-5">
+              <section aria-label="Your details" className="reveal">
+                <h2 className={heading}>Your details</h2>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <label className="text-sm font-bold">Full name<input className={`${fieldClass} mt-1.5`} autoComplete="name" value={customer.name} onChange={(event) => setCustomer({ ...customer, name: event.target.value })} /></label>
+                  <label className="text-sm font-bold">Phone number<input className={`${fieldClass} mt-1.5`} inputMode="tel" autoComplete="tel" value={customer.phone} onChange={(event) => setCustomer({ ...customer, phone: event.target.value })} placeholder="10-digit number" /></label>
+                  <label className="text-sm font-bold sm:col-span-2">Email address<input className={`${fieldClass} mt-1.5`} type="email" autoComplete="email" value={customer.email} onChange={(event) => setCustomer({ ...customer, email: event.target.value })} placeholder="you@example.com" /></label>
+                </div>
+                {rememberContact ? <button type="button" className="min-h-11 text-sm font-bold text-ink-2 underline underline-offset-2" onClick={() => { forgetStoredIdentity(); setRememberContact(false); toast.success("Saved contact details removed from this device."); }}>Forget my saved details on this device</button> : null}
+              </section>
+            </div>
+
+            <aside aria-label="Bill" className="h-fit rounded-xl border border-line bg-white p-4 shadow-card lg:sticky lg:top-[80px]">
               {coupon ? (
-                <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="flex items-center justify-between gap-3 rounded-lg border border-[#34705a]/25 bg-[#34705a]/[0.07] px-3.5 py-3">
-                  <span className="flex min-w-0 items-center gap-2 text-sm font-bold text-[#285d4a]"><Check size={15} className="shrink-0" /><span className="truncate"><span className="font-mono font-black">{coupon.code}</span> · {coupon.discountPercent}% off</span></span>
-                  <button type="button" aria-label={`Remove coupon ${coupon.code}`} onClick={removeCoupon} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#285d4a] transition hover:bg-[#34705a]/12"><X size={15} /></button>
-                </motion.div>
+                <div className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-veg/40 pl-3">
+                  <span className="flex min-w-0 items-center gap-2 text-sm font-bold text-veg"><Check size={16} className="shrink-0" /><span className="truncate">{coupon.code} · {coupon.discountPercent}% off</span></span>
+                  <button type="button" aria-label={`Remove coupon ${coupon.code}`} onClick={removeCoupon} className="press grid h-11 w-11 shrink-0 place-items-center text-ink-2"><X size={16} /></button>
+                </div>
               ) : (
                 <>
                   <label htmlFor="cart-coupon" className="text-sm font-bold">Have a coupon?</label>
-                  <div className="mt-2 grid grid-cols-[1fr_auto] gap-2">
-                    <input id="cart-coupon" className={`${fieldClass} uppercase`} value={couponCode} onChange={(event) => setCouponCode(event.target.value.toUpperCase())} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void applyCoupon(); } }} placeholder="Enter code" autoComplete="off" />
-                    <button type="button" onClick={applyCoupon} className="rounded-md border border-black/15 px-4 text-sm font-black transition hover:bg-[#f6b73c]">Apply</button>
+                  <div className="mt-1.5 flex gap-2">
+                    <input id="cart-coupon" className={`${fieldClass} min-w-0 uppercase placeholder:normal-case`} value={couponCode} onChange={(event) => setCouponCode(event.target.value.toUpperCase())} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void applyCoupon(); } }} placeholder="Enter code" autoComplete="off" />
+                    <button type="button" onClick={applyCoupon} className="press h-12 shrink-0 rounded-xl border border-ink px-4 text-sm font-bold">Apply</button>
                   </div>
                 </>
               )}
               {spinProgress && !coupon ? (
-                <div className="mt-4 rounded-lg bg-[#f6b73c]/15 px-3.5 py-3">
-                  <p className="flex items-center gap-2 text-xs font-black text-[#171713]"><Star size={13} className="fill-[#f6b73c] text-[#c65d24]" /> {spinProgress.remaining === 1 ? "1 more review unlocks a spin" : `${spinProgress.remaining} more reviews unlock a spin`}</p>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/8" role="progressbar" aria-valuemin={0} aria-valuemax={spinProgress.required} aria-valuenow={spinProgress.reviewed} aria-label="Reviews towards your next spin">
-                    <motion.span initial={{ width: 0 }} animate={{ width: `${(spinProgress.reviewed / spinProgress.required) * 100}%` }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="block h-full rounded-full bg-[#c65d24]" />
-                  </div>
-                  <p className="mt-1.5 text-[11px] leading-4 text-[#716a5f]">Rate your delivered orders from their tracking link to earn a discount spin.</p>
+                <div className="mt-3 rounded-xl bg-tint p-3">
+                  <p className="flex items-center gap-2 text-sm font-bold"><Star size={14} className="fill-gold text-brand" /> {spinProgress.remaining === 1 ? "1 more review unlocks a spin" : `${spinProgress.remaining} more reviews unlock a spin`}</p>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10" role="progressbar" aria-valuemin={0} aria-valuemax={spinProgress.required} aria-valuenow={spinProgress.reviewed} aria-label="Reviews towards your next spin"><span style={{ width: `${(spinProgress.reviewed / spinProgress.required) * 100}%` }} className="block h-full rounded-full bg-brand" /></div>
+                  <p className="mt-1.5 text-xs leading-4 text-ink-2">Rate delivered orders from their tracking link to earn a discount spin.</p>
                 </div>
               ) : null}
+              <h2 className={`${heading} mt-5`}>Bill</h2>
+              <dl className="mt-2 grid gap-2 text-sm [&>div]:flex [&>div]:justify-between [&_dd]:font-semibold [&_dd]:tabular-nums [&_dt]:text-ink-2">
+                <div><dt>Items</dt><dd>{formatPaise(totals.subtotalPaise)}</dd></div>
+                {totals.couponDiscountPaise ? <div><dt>Coupon discount</dt><dd className="text-veg">−{formatPaise(totals.couponDiscountPaise)}</dd></div> : null}
+                <div><dt>Platform fee</dt><dd>{formatPaise(campus.platformFeePaise)}</dd></div>
+                {customer.deliveryType === "HOSTEL" ? <div><dt>Hostel delivery</dt><dd>{formatPaise(totals.hostelFeePaise)}</dd></div> : null}
+                <div><dt>Payment handling</dt><dd>{formatPaise(totals.paymentFeePaise)}</dd></div>
+                <div className="border-t border-line pt-3 text-[15px]"><dt className="font-extrabold !text-ink">Total</dt><dd className="!font-extrabold">{formatPaise(totals.totalPaise)}</dd></div>
+              </dl>
+              {payButton("mt-4 w-full max-lg:hidden")}
+              <p className="mt-3 text-xs leading-5 text-ink-2">{closedNow ? `We take orders from ${formatIndiaMinutes(Math.max(windowOpenMinute, evening.openMinutes))} to ${formatIndiaMinutes(Math.min(windowCloseMinute, evening.cutoffMinutes))}.` : "After payment, your tracking link and private 4-digit passcode are sent by WhatsApp and email."}</p>
+            </aside>
+          </div>
+        )}
+      </div>
+
+      {cart.length ? (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 lg:hidden">
+          <div className="mx-auto flex max-w-lg items-center gap-4">
+            <p className="shrink-0 text-xs font-semibold leading-4 text-ink-2">Total<span className="block text-lg font-extrabold leading-6 tabular-nums text-ink">{formatPaise(totals.totalPaise)}</span></p>
+            {payButton("flex-1")}
+          </div>
+        </div>
+      ) : null}
+
+      <Sheet open={confirmEmailOpen} onClose={() => setConfirmEmailOpen(false)} label="Is your email correct?">
+        <div className="px-4 pb-5 pt-2 sm:px-6">
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-gold"><MailCheck size={21} /></span>
+          <h2 className="mt-3 text-[22px] font-extrabold leading-7 tracking-[-0.02em]">Is your email correct?</h2>
+          <p className="mt-1 text-sm leading-6 text-ink-2">Your tracking link and private four-digit passcode go to this address. If it doesn&apos;t arrive, check your Spam or Junk folder.</p>
+          <p className="mt-3 break-all rounded-xl border border-line bg-white p-4 text-base font-bold">{customer.email.trim()}</p>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <button type="button" disabled={busy || awaitingCapture} onClick={checkout} className="press h-14 rounded-xl bg-ink text-[15px] font-extrabold text-surface disabled:opacity-50 sm:order-2">Yes, continue</button>
+            <button type="button" onClick={() => setConfirmEmailOpen(false)} className="press h-14 rounded-xl border border-ink text-[15px] font-bold">Edit email</button>
+          </div>
+        </div>
+      </Sheet>
+
+      <Sheet open={identityGateOpen} label="Your details">
+        <form className="grid gap-3 p-4 sm:p-6" onSubmit={(event) => { event.preventDefault(); submitIdentity(); }}>
+          <div>
+            <Link href="/" transitionTypes={["nav-back"]} className="-mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-ink-2"><ArrowLeft size={15} /> Back to menu</Link>
+            <h2 className="text-[22px] font-extrabold leading-7 tracking-[-0.02em]">Who is this order for?</h2>
+            <p className="mt-1 text-sm leading-5 text-ink-2">We send your tracking link here, and regulars sometimes unlock a surprise.</p>
+          </div>
+          {campuses.length > 1 ? (
+            <div role="group" aria-label="Your campus">
+              <p className="text-sm font-bold">Your campus</p>
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                {campuses.map((entry) => {
+                  const picked = identityDraft.campusCode === entry.code;
+                  return <button key={entry.code} type="button" aria-pressed={picked} onClick={() => setIdentityDraft({ ...identityDraft, campusCode: entry.code })} className={`press h-11 rounded-full border px-4 text-sm font-bold ${picked ? "border-ink bg-ink text-surface" : "border-line bg-white"}`}>{entry.name}</button>;
+                })}
+              </div>
             </div>
-            <div className="mt-6 space-y-3 text-sm text-[#625b50]">{campuses.length > 1 ? <div className="flex justify-between"><span>Campus</span><span className="font-bold text-[#171713]">{campus.name}</span></div> : null}<div className="flex justify-between"><span>Items subtotal</span><span className="tabular-nums text-[#171713]">{formatPaise(totals.subtotalPaise)}</span></div><div className="flex justify-between"><span>Platform fee</span><span className="tabular-nums text-[#171713]">{formatPaise(campus.platformFeePaise)}</span></div>{totals.couponDiscountPaise ? <div className="flex justify-between font-bold text-[#34705a]"><span>Coupon discount</span><span>-{formatPaise(totals.couponDiscountPaise)}</span></div> : null}{customer.deliveryType === "HOSTEL" ? <div className="flex justify-between"><span>Hostel delivery</span><span className="tabular-nums text-[#171713]">{formatPaise(totals.hostelFeePaise)}</span></div> : null}<div className="flex justify-between"><span>Payment handling</span><span className="tabular-nums text-[#171713]">{formatPaise(totals.paymentFeePaise)}</span></div></div>
-            <div className="mt-6 flex items-end justify-between border-t border-black/10 pt-5"><span className="font-bold">Total payable</span><AnimatedPaise value={totals.totalPaise} className="text-3xl font-black tracking-[-0.04em] tabular-nums" /></div>
-            <button type="button" disabled={busy || awaitingCapture || orderingClosed || eveningClosed} onClick={reviewEmailBeforePayment} className="cart-dark-link group mt-6 flex min-h-14 w-full items-center justify-between rounded-md bg-[#171713] px-5 font-black transition hover:bg-[#c65d24] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"><span>{awaitingCapture ? (expiredCheckout ? "Previous checkout timed out" : "Payment confirmation pending") : busy ? "Starting payment..." : orderingClosed || eveningClosed ? "Ordering closed" : "Pay securely"}</span>{busy ? <span className="h-[18px] w-[18px] animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden="true" /> : <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" />}</button>
-            {awaitingCapture && expiredCheckout ? (
-              <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-4 rounded-xl border border-[#c65d24]/25 bg-[#c65d24]/[0.06] p-4">
-                <p className="flex items-center gap-2 text-sm font-black"><AlertTriangle size={16} className="shrink-0 text-[#c65d24]" /> Your last payment window timed out</p>
-                <p className="mt-1.5 text-xs leading-5 text-[#625b50]">If no money left your account, start a fresh payment. If money was deducted, don&apos;t pay again — message us and we&apos;ll sort it out.</p>
-                <button type="button" disabled={checkingPayment} onClick={cancelExpiredCheckout} className="cart-dark-link mt-3 flex min-h-11 w-full items-center justify-center rounded-md bg-[#171713] px-4 text-sm font-black transition hover:bg-[#c65d24] disabled:opacity-50">{checkingPayment ? "Cancelling..." : "No money was deducted — start again"}</button>
-                <a href={`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer" className="mt-2 block text-center text-xs font-bold text-[#8a342c] underline underline-offset-2">Money was deducted? Message us on WhatsApp</a>
-              </motion.div>
-            ) : awaitingCapture ? (
-              <button type="button" disabled={checkingPayment} onClick={checkPaymentStatus} className="mt-3 w-full rounded-md border border-black/20 px-4 py-3 text-sm font-bold transition hover:border-black/40 disabled:opacity-50">{checkingPayment ? "Checking payment..." : "Check payment status"}</button>
-            ) : null}
-            <p className="mt-4 text-xs leading-5 text-[#817a70]">After payment, your tracking link and private 4-digit passcode are sent by WhatsApp and email.</p>
-            {rememberContact ? <button type="button" className="mt-3 min-h-10 text-xs font-bold text-[#817a70] underline underline-offset-2 transition hover:text-[#171713]" onClick={() => { forgetStoredIdentity(); setRememberContact(false); toast.success("Saved contact details removed from this device."); }}>Forget my saved details on this device</button> : null}
-          </aside>
-        </section>
-      )}
-
-      <AnimatePresence>
-        {confirmEmailOpen ? (
-          <motion.div
-            className="fixed inset-0 z-[100] grid place-items-end bg-[#171713]/55 p-0 backdrop-blur-sm sm:place-items-center sm:p-5"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmEmailOpen(false); }}
-          >
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="confirm-email-title"
-              initial={{ opacity: 0, y: 28, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 18, scale: 0.98 }}
-              transition={{ type: "spring", stiffness: 360, damping: 30 }}
-              className="max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-2xl bg-[#fffdf8] p-5 shadow-[0_30px_100px_rgba(0,0,0,0.28)] sm:max-h-[90vh] sm:rounded-2xl sm:p-7"
-            >
-              <div className="flex items-start justify-between gap-5">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#f6b73c] text-[#171713]"><MailCheck size={22} /></span>
-                <button type="button" aria-label="Close email confirmation" onClick={() => setConfirmEmailOpen(false)} className="grid h-10 w-10 place-items-center rounded-full text-[#716a5f] transition hover:bg-black/5 hover:text-[#171713]"><X size={19} /></button>
-              </div>
-              <h2 id="confirm-email-title" className="mt-6 text-3xl font-black tracking-[-0.04em]">Is your email correct?</h2>
-              <p className="mt-3 text-sm leading-6 text-[#716a5f]">After payment, your tracking link and private four-digit passcode will be sent to this address.</p>
-              <div className="mt-5 break-all rounded-xl border border-[#c65d24]/20 bg-[#c65d24]/[0.06] px-4 py-4 text-base font-black text-[#171713]">{customer.email.trim()}</div>
-              <p className="mt-4 text-xs leading-5 text-[#817a70]">Please check carefully. The confirmation email may occasionally arrive in your Spam or Junk folder.</p>
-              <div className="mt-7 grid gap-2 sm:grid-cols-[0.8fr_1.2fr]">
-                <button type="button" onClick={() => setConfirmEmailOpen(false)} className="min-h-12 rounded-md border border-black/15 px-4 text-sm font-black transition hover:border-black/35 hover:bg-black/[0.03]">Edit email</button>
-                <button type="button" disabled={busy || awaitingCapture} onClick={checkout} className="cart-dark-link flex min-h-12 items-center justify-center gap-3 rounded-md bg-[#171713] px-4 text-sm font-black transition hover:bg-[#c65d24]">Email is correct <ArrowRight size={16} /></button>
-              </div>
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {identityGateOpen ? (
-          <motion.div
-            className="fixed inset-0 z-[110] grid place-items-end bg-[#171713]/60 p-0 backdrop-blur-sm sm:place-items-center sm:p-5"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="identity-gate-title"
-              initial={{ opacity: 0, y: 28, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 18, scale: 0.98 }}
-              transition={{ type: "spring", stiffness: 360, damping: 30 }}
-              className="max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-2xl bg-[#fffdf8] p-5 shadow-[0_30px_100px_rgba(0,0,0,0.28)] sm:max-h-[90vh] sm:rounded-2xl sm:p-7"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <span className="grid h-12 w-12 place-items-center rounded-xl bg-[#f6b73c] text-[#171713]"><ShoppingBag size={22} /></span>
-                <Link href="/menu" className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold text-[#716a5f] transition hover:bg-black/5 hover:text-[#171713]"><ArrowLeft size={14} /> Back to menu</Link>
-              </div>
-              <h2 id="identity-gate-title" className="mt-5 text-3xl font-black tracking-[-0.04em]">Let&apos;s get your details</h2>
-              <p className="mt-2 text-sm leading-6 text-[#716a5f]">We use these to send your tracking link — and regulars sometimes unlock a surprise.</p>
-              <form
-                className="mt-6 space-y-4"
-                onSubmit={(event) => { event.preventDefault(); submitIdentity(); }}
-              >
-                {campuses.length > 1 ? (
-                  <div>
-                    <p className="text-sm font-bold">Your campus</p>
-                    <div className={`mt-2 grid gap-2 ${campuses.length % 3 === 0 ? "grid-cols-3" : "grid-cols-2"}`}>
-                      {campuses.map((entry) => {
-                        const picked = identityDraft.campusCode === entry.code;
-                        return (
-                          <button
-                            key={entry.code}
-                            type="button"
-                            onClick={() => setIdentityDraft({ ...identityDraft, campusCode: entry.code })}
-                            className={`relative rounded-xl border px-3 py-3 text-left transition ${picked ? "border-[#171713] bg-[#171713] text-white" : "border-black/12 bg-white/60 hover:border-black/30"}`}
-                          >
-                            <GraduationCap size={17} className={picked ? "text-[#f6b73c]" : "text-[#c65d24]"} />
-                            <span className="mt-2 block text-sm font-black">{entry.name}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : null}
-                <label className="block text-sm font-bold">Full name<input className={`${fieldClass} mt-2`} autoComplete="name" value={identityDraft.name} onChange={(event) => setIdentityDraft({ ...identityDraft, name: event.target.value })} placeholder="Your name" /></label>
-                <label className="block text-sm font-bold">Phone number<input className={`${fieldClass} mt-2`} inputMode="tel" autoComplete="tel" value={identityDraft.phone} onChange={(event) => setIdentityDraft({ ...identityDraft, phone: event.target.value })} placeholder="10-digit number" /></label>
-                <label className="block text-sm font-bold">Email address<input className={`${fieldClass} mt-2`} type="email" autoComplete="email" value={identityDraft.email} onChange={(event) => setIdentityDraft({ ...identityDraft, email: event.target.value })} placeholder="you@example.com" /></label>
-                <RememberDetails checked={rememberContact} onChange={(checked) => { setRememberContact(checked); if (!checked) forgetStoredIdentity(); }} />
-                <button type="submit" className="cart-dark-link flex min-h-14 w-full items-center justify-center gap-3 rounded-md bg-[#171713] px-4 py-3 font-black transition hover:bg-[#c65d24]">Continue to cart <ArrowRight size={16} /></button>
-              </form>
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+          ) : null}
+          <label className="text-sm font-bold">Full name<input className={`${fieldClass} mt-1.5`} autoComplete="name" value={identityDraft.name} onChange={(event) => setIdentityDraft({ ...identityDraft, name: event.target.value })} /></label>
+          <label className="text-sm font-bold">Phone number<input className={`${fieldClass} mt-1.5`} inputMode="tel" autoComplete="tel" value={identityDraft.phone} onChange={(event) => setIdentityDraft({ ...identityDraft, phone: event.target.value })} placeholder="10-digit number" /></label>
+          <label className="text-sm font-bold">Email address<input className={`${fieldClass} mt-1.5`} type="email" autoComplete="email" value={identityDraft.email} onChange={(event) => setIdentityDraft({ ...identityDraft, email: event.target.value })} placeholder="you@example.com" /></label>
+          <RememberDetails checked={rememberContact} onChange={(checked) => { setRememberContact(checked); if (!checked) forgetStoredIdentity(); }} />
+          <button type="submit" className="press h-14 rounded-xl bg-ink text-[15px] font-extrabold text-surface">Continue to cart</button>
+        </form>
+      </Sheet>
 
       <AnimatePresence>
         {wheelOpen && identity ? (
@@ -778,7 +709,7 @@ export function CartPageClient({
         ) : null}
       </AnimatePresence>
 
-      <SiteFooter />
-    </main>
+      <SiteFooter barSpace={cart.length ? "pb-28 lg:pb-6" : ""} />
+    </PageShell>
   );
 }

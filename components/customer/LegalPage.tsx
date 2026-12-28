@@ -1,4 +1,5 @@
 import { MessageCircle } from "lucide-react";
+import { PageShell } from "@/components/customer/PageShell";
 import { SiteFooter } from "@/components/customer/SiteFooter";
 import { SiteNav } from "@/components/customer/SiteNav";
 
@@ -20,44 +21,21 @@ export function LegalPage({
   sections: Section[];
 }) {
   return (
-    <main className="min-h-screen bg-[#fff8ec] text-neutral-950">
-      <section className="relative border-b border-neutral-200 bg-[#fff8ec]">
-        <SiteNav />
-        <div className="ambient-grid absolute inset-0 opacity-50" />
-        <div className="relative mx-auto max-w-4xl px-4 pb-12 pt-28 sm:px-6 lg:px-8">
-          <p className="font-semibold text-amber-700">{eyebrow}</p>
-          <h1 className="mt-3 text-4xl font-black tracking-tight sm:text-6xl">{title}</h1>
-          <p className="mt-4 text-sm font-semibold text-neutral-500">Last updated: {updated}</p>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="space-y-8 rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
-          {sections.map((section) => (
-            <section key={section.title}>
-              <h2 className="text-2xl font-black">{section.title}</h2>
-              <div className="mt-3 space-y-3 text-sm leading-7 text-neutral-600 sm:text-base">
-                {section.body.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-              </div>
-              {section.action ? (
-                <a
-                  href={section.action.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#25D366] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:brightness-95"
-                >
-                  <MessageCircle size={18} />
-                  {section.action.label}
-                </a>
-              ) : null}
-            </section>
-          ))}
-        </div>
-      </section>
-
+    <PageShell>
+      <SiteNav />
+      <div className="mx-auto max-w-3xl px-4 pb-12 pt-6 sm:px-8 sm:pt-10">
+        <p className="text-sm font-bold text-brand-deep">{eyebrow}</p>
+        <h1 className="rise mt-1 text-[22px] font-extrabold leading-7 tracking-[-0.02em] sm:text-[32px] sm:leading-[38px]">{title}</h1>
+        <p className="mt-1 text-sm text-ink-2">Last updated: {updated}</p>
+        {sections.map((section) => (
+          <section key={section.title} className="reveal mt-6 border-t border-line pt-6">
+            <h2 className="text-lg font-extrabold leading-6">{section.title}</h2>
+            <div className="mt-2 grid max-w-[68ch] gap-3 text-[15px] leading-6 text-ink-2">{section.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div>
+            {section.action ? <a href={section.action.href} target="_blank" rel="noopener noreferrer" className="press mt-4 inline-flex h-12 items-center gap-2 rounded-xl bg-ink px-5 text-sm font-bold text-surface"><MessageCircle size={18} className="text-gold" />{section.action.label}</a> : null}
+          </section>
+        ))}
+      </div>
       <SiteFooter />
-    </main>
+    </PageShell>
   );
 }

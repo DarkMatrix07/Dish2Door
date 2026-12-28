@@ -28,7 +28,7 @@ function findCartTarget(): HTMLElement | null {
 function bump(target: HTMLElement) {
   target.animate(
     [{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }],
-    { duration: 320, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" }
+    { duration: 200, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" }
   );
 }
 
@@ -69,8 +69,7 @@ export function flyToCart(from: Element | null) {
       objectFit: "cover",
       borderRadius: "14px",
       zIndex: "300",
-      pointerEvents: "none",
-      boxShadow: "0 12px 30px rgba(23,23,19,0.28)"
+      pointerEvents: "none"
     });
     document.body.appendChild(ghost);
 
@@ -82,7 +81,7 @@ export function flyToCart(from: Element | null) {
         { transform: `translate(${dx * 0.55}px, ${dy * 0.35 - 60}px) scale(0.7)`, opacity: 1, offset: 0.55 },
         { transform: `translate(${dx}px, ${dy}px) scale(0.2)`, opacity: 0.35 }
       ],
-      { duration: 620, easing: "cubic-bezier(0.45, 0, 0.25, 1)" }
+      { duration: 420, easing: "cubic-bezier(0.45, 0, 0.25, 1)" }
     );
     flight.onfinish = () => { ghost.remove(); bump(target); };
     flight.oncancel = () => ghost.remove();

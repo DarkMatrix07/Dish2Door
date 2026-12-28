@@ -97,7 +97,7 @@ export function SpinWheel({
 
   return (
     <motion.div
-      className="fixed inset-0 z-[120] grid place-items-center bg-[#171713]/65 p-5 backdrop-blur-sm"
+      className="fixed inset-0 z-[120] grid place-items-center bg-[#171713]/65 p-5"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -182,7 +182,7 @@ export function SpinWheel({
             <button
               type="button"
               onClick={() => onWin(reward)}
-              className="cart-dark-link mt-5 flex min-h-14 w-full items-center justify-center rounded-md bg-[#171713] px-5 py-3 font-black transition hover:bg-[#c65d24]"
+              className="press text-surface mt-5 flex min-h-14 w-full items-center justify-center rounded-md bg-[#171713] px-5 py-3 font-black transition hover:bg-[#c65d24]"
             >
               Apply {reward.discountPercent}% to my order
             </button>
@@ -192,7 +192,7 @@ export function SpinWheel({
             type="button"
             disabled={spinning}
             onClick={spin}
-            className="cart-dark-link mt-6 flex min-h-14 w-full items-center justify-center rounded-md bg-[#171713] px-5 font-black transition hover:bg-[#c65d24] disabled:cursor-not-allowed disabled:opacity-70"
+            className="press text-surface mt-6 flex min-h-14 w-full items-center justify-center rounded-md bg-[#171713] px-5 font-black transition hover:bg-[#c65d24] disabled:cursor-not-allowed disabled:opacity-70"
           >
             {spinning ? "Spinning…" : "Spin the wheel"}
           </button>
@@ -202,7 +202,7 @@ export function SpinWheel({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="absolute inset-0 z-20 grid place-items-center rounded-3xl bg-[#fffdf8]/95 p-6 backdrop-blur-sm sm:p-8"
+            className="absolute inset-0 z-20 grid place-items-center rounded-3xl bg-[#fffdf8]/95 p-6 sm:p-8"
           >
             <div className="text-center">
               <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#fbe3c4] text-[#c65d24]">
@@ -216,7 +216,7 @@ export function SpinWheel({
                 <button
                   type="button"
                   onClick={() => setConfirmingClose(false)}
-                  className="cart-dark-link flex min-h-14 w-full items-center justify-center rounded-md bg-[#171713] px-5 font-black transition hover:bg-[#c65d24]"
+                  className="press text-surface flex min-h-14 w-full items-center justify-center rounded-md bg-[#171713] px-5 font-black transition hover:bg-[#c65d24]"
                 >
                   Keep my spin
                 </button>

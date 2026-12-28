@@ -42,15 +42,25 @@ type MenuItem = {
   course: { name: string };
   sizeLabel: string | null;
   sizeOrder: number;
+  isVeg: boolean | null;
 };
 
 export type RestaurantChoice = { id: string; name: string; imageUrl: string | null; active: boolean; itemCount: number; soldOutCount: number };
 export type RestaurantMenu = { courses: Course[]; items: MenuItem[] };
 
-type Draft = { name: string; price: string; discountPercent: string; courseId: string; sizeLabel: string; sizeOrder: string };
+type Draft = { name: string; price: string; discountPercent: string; courseId: string; sizeLabel: string; sizeOrder: string; diet: string };
 
 const PLACEHOLDER = "/dish-placeholder.webp";
-const EMPTY_DRAFT: Draft = { name: "", price: "", discountPercent: "0", courseId: "", sizeLabel: "", sizeOrder: "0" };
+const EMPTY_DRAFT: Draft = { name: "", price: "", discountPercent: "0", courseId: "", sizeLabel: "", sizeOrder: "0", diet: "" };
+
+// "Not set" stays possible on purpose: the menu shows no mark rather than a wrong one.
+const DIET_OPTIONS = [
+  { value: "", label: "Not set" },
+  { value: "veg", label: "Veg" },
+  { value: "nonveg", label: "Non-veg" }
+];
+const dietOf = (isVeg: boolean | null) => (isVeg === null ? "" : isVeg ? "veg" : "nonveg");
+const isVegFrom = (diet: string) => (diet === "" ? null : diet === "veg");
 
 const FILTERS: { value: ItemFilter; label: string }[] = [
   { value: "all", label: "All" },
@@ -255,7 +265,8 @@ export function ItemsManager({
         discountPercent: discount.value,
         imageUrl,
         sizeLabel: newItem.sizeLabel.trim() || null,
-        sizeOrder: parseSizeOrder(newItem.sizeOrder)
+        sizeOrder: parseSizeOrder(newItem.sizeOrder),
+        isVeg: isVegFrom(newItem.diet)
       });
       changeItems((list) => upsertById(list, withCourse(item)));
       setShowCreate(false);
@@ -288,7 +299,8 @@ export function ItemsManager({
       discountPercent: String(item.discountPercent),
       courseId: item.courseId,
       sizeLabel: item.sizeLabel ?? "",
-      sizeOrder: String(item.sizeOrder ?? 0)
+      sizeOrder: String(item.sizeOrder ?? 0),
+      diet: dietOf(item.isVeg)
     });
   }
 
@@ -309,7 +321,8 @@ export function ItemsManager({
         pricePaise: price.value,
         discountPercent: discount.value,
         sizeLabel: draft.sizeLabel.trim() || null,
-        sizeOrder: parseSizeOrder(draft.sizeOrder)
+        sizeOrder: parseSizeOrder(draft.sizeOrder),
+        isVeg: isVegFrom(draft.diet)
       });
       changeItems((list) => upsertById(list, withCourse(saved)));
       setEditingId(null);
@@ -616,6 +629,7 @@ export function ItemsManager({
             onChange={(courseId) => setNewItem({ ...newItem, courseId })}
             options={courses.map((course) => ({ value: course.id, label: course.name }))}
           />
+          <Dropdown label="Veg / Non-veg" value={newItem.diet} onChange={(diet) => setNewItem({ ...newItem, diet })} options={DIET_OPTIONS} />
           <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-3">
             <div className="grid gap-3 min-[430px]:grid-cols-[80px_1fr] min-[430px]:items-center">
               <div className="h-20 rounded-lg bg-cover bg-center" style={{ backgroundImage: `url('${imagePreview || PLACEHOLDER}')` }} />
@@ -692,6 +706,7 @@ function ItemRow({
           <Field label="Size position (0 = first)">
             <Input type="number" inputMode="numeric" value={draft.sizeOrder} onChange={(event) => onDraft({ ...draft, sizeOrder: event.target.value })} />
           </Field>
+          <Dropdown label="Veg / Non-veg" value={draft.diet} onChange={(diet) => onDraft({ ...draft, diet })} options={DIET_OPTIONS} />
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" disabled={saving} onClick={onSave}>
@@ -717,6 +732,7 @@ function ItemRow({
         {item.discountPercent ? <span className="ml-1.5 text-xs text-neutral-400 line-through">{formatPaise(item.pricePaise)}</span> : null}
       </p>
       {item.discountPercent ? <Badge tone="amber">{item.discountPercent}% off</Badge> : null}
+      {item.isVeg === null ? null : <Badge tone="neutral">{item.isVeg ? "Veg" : "Non-veg"}</Badge>}
       <Badge tone={item.available ? "green" : "red"}>{item.available ? "In stock" : "Sold out"}</Badge>
       {/* Three equal buttons on one line on phones; Delete stays quiet because every row has one. */}
       <div className="grid w-full grid-cols-[1.6fr_1fr_1fr] gap-2 sm:ml-auto sm:flex sm:w-auto [&>button]:whitespace-nowrap">

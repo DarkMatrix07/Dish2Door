@@ -14,7 +14,7 @@ export function RememberDetails({
   accent?: string;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-black/10 bg-white/60 p-3 transition hover:border-black/20">
+    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white p-3">
       <input type="checkbox" className="peer sr-only" checked={checked} onChange={(event) => onChange(event.target.checked)} />
       <span
         aria-hidden="true"
