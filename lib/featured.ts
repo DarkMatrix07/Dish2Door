@@ -1,3 +1,4 @@
+import { defaultComboPhoto } from "@/lib/default-photos";
 import { PaymentStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
@@ -137,7 +138,7 @@ export async function getFeaturedData(): Promise<FeaturedData> {
         id: combo.id,
         name: combo.name,
         description: combo.description,
-        imageUrl: combo.imageUrl ?? combo.items[0]?.menuItem.imageUrl ?? null,
+        imageUrl: combo.imageUrl ?? defaultComboPhoto(combo.items.map((line) => line.menuItem)),
         comboPricePaise: combo.comboPricePaise,
         realTotalPaise,
         savingsPaise,

@@ -18,8 +18,8 @@ export function VegMark({ isVeg }: { isVeg: boolean | null }) {
   );
 }
 
-// Fills its parent, which sets the size. A missing photo is a plain tinted tile, never a
-// stock picture of some other food.
+// Fills its parent, which sets the size. Dishes with no upload and no
+// suitable stand-in (lib/default-photos.ts) get a plain tinted tile.
 export function Photo({ src, alt, width, eager = false, dim = false }: { src: string | null; alt: string; width: number; eager?: boolean; dim?: boolean }) {
   if (!src) return <span className="grid h-full w-full place-items-center bg-tint text-brand/50"><UtensilsCrossed size={22} aria-hidden="true" /></span>;
   return <FadeImage src={sizedImage(src, width * 2)} alt={alt} width={width} height={width} loading={eager ? "eager" : "lazy"} className={`h-full w-full object-cover ${dim ? "grayscale" : ""}`} />;

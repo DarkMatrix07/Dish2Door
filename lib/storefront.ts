@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { defaultComboPhoto, defaultDishPhoto, defaultKitchenPhoto } from "@/lib/default-photos";
 import { categoryOf } from "@/lib/menu-categories";
 import type { StoreCombo, StoreDish, StoreKitchen } from "@/lib/storefront-types";
 
@@ -22,12 +23,17 @@ function toDish(row: DishRow, kitchen: { id: string; name: string }): StoreDish 
   const { course, sizeLabel, ...dish } = row;
   return {
     ...dish,
+    imageUrl: dish.imageUrl ?? defaultDishPhoto({ name: dish.name, section: course.name, isVeg: dish.isVeg }),
     // Sizes are separate menu rows; the name must say which one is being bought.
     name: sizeLabel ? `${dish.name} (${sizeLabel})` : dish.name,
     category: categoryOf(dish.name, course.name)?.key ?? null,
     kitchenId: kitchen.id,
     kitchenName: kitchen.name.trim()
   };
+}
+
+function kitchenPhoto(row: { imageUrl: string | null; menuItems: DishRow[] }) {
+  return row.imageUrl ?? defaultKitchenPhoto(row.menuItems.map((item) => ({ name: item.name, imageUrl: item.imageUrl, section: item.course.name })));
 }
 
 export async function getHomeMenu(): Promise<{ kitchens: StoreKitchen[]; dishes: StoreDish[] }> {
@@ -45,7 +51,7 @@ export async function getHomeMenu(): Promise<{ kitchens: StoreKitchen[]; dishes:
       id: row.id,
       name: row.name.trim(),
       description: row.description,
-      imageUrl: row.imageUrl,
+      imageUrl: kitchenPhoto(row),
       courseNames: row.courses.map((course) => course.name),
       dishCount: row.menuItems.filter((item) => item.available).length,
       maxDiscountPercent: row.menuItems.reduce((max, item) => (item.available ? Math.max(max, item.discountPercent) : max), 0)
@@ -76,7 +82,7 @@ export async function getKitchenMenu(id: string): Promise<KitchenMenu | null> {
         select: {
           id: true, name: true, description: true, imageUrl: true, comboPricePaise: true,
           items: {
-            select: { id: true, quantity: true, menuItem: { select: { name: true, imageUrl: true, available: true, pricePaise: true, discountPercent: true } } },
+            select: { id: true, quantity: true, menuItem: { select: { name: true, imageUrl: true, isVeg: true, available: true, pricePaise: true, discountPercent: true } } },
             orderBy: { menuItem: { name: "asc" } }
           }
         },
@@ -89,13 +95,13 @@ export async function getKitchenMenu(id: string): Promise<KitchenMenu | null> {
     id: row.id,
     name: row.name.trim(),
     description: row.description,
-    imageUrl: row.imageUrl,
+    imageUrl: kitchenPhoto(row),
     courses: row.courses,
     dishes: row.menuItems.map((item) => toDish(item, row)),
     combos: row.combos.map((combo) => ({
       id: combo.id,
       name: combo.name,
-      imageUrl: combo.imageUrl ?? combo.items.find((line) => line.menuItem.imageUrl)?.menuItem.imageUrl ?? null,
+      imageUrl: combo.imageUrl ?? defaultComboPhoto(combo.items.map((line) => line.menuItem)),
       pricePaise: combo.comboPricePaise,
       separatePaise: combo.items.reduce((sum, line) => sum + Math.round(line.menuItem.pricePaise * (1 - line.menuItem.discountPercent / 100)) * line.quantity, 0),
       contents: combo.items.map((line) => `${line.quantity}× ${line.menuItem.name}`).join(", "),

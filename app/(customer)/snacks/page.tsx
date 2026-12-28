@@ -2,6 +2,7 @@ import { QuietPage } from "@/components/customer/QuietPage";
 import { WhatsAppStorefront } from "@/components/customer/WhatsAppStorefront";
 import { listActiveCampuses, toPublicCampus } from "@/lib/campus";
 import { prisma } from "@/lib/db";
+import { withDefaultPhotos } from "@/lib/default-photos";
 import { GROCERIES_SLUG } from "@/lib/whatsapp-shops";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +50,7 @@ async function getGroceriesShop() {
               id: true,
               quantity: true,
               menuItem: {
-                select: { id: true, name: true, imageUrl: true, pricePaise: true, discountPercent: true, available: true }
+                select: { id: true, name: true, imageUrl: true, isVeg: true, pricePaise: true, discountPercent: true, available: true }
               }
             }
           }
@@ -85,5 +86,5 @@ export default async function GroceriesPage() {
     );
   }
 
-  return <WhatsAppStorefront shop={shop} campuses={campuses.map(toPublicCampus)} cartPrefix="dish2door_groceries_cart" searchPlaceholder="Search momos, starters, pasta" itemsWord="snacks" />;
+  return <WhatsAppStorefront shop={withDefaultPhotos(shop)} campuses={campuses.map(toPublicCampus)} cartPrefix="dish2door_groceries_cart" searchPlaceholder="Search momos, starters, pasta" itemsWord="snacks" />;
 }

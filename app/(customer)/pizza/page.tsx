@@ -2,6 +2,7 @@ import { QuietPage } from "@/components/customer/QuietPage";
 import { WhatsAppStorefront } from "@/components/customer/WhatsAppStorefront";
 import { listActiveCampuses, toPublicCampus } from "@/lib/campus";
 import { prisma } from "@/lib/db";
+import { withDefaultPhotos } from "@/lib/default-photos";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +51,7 @@ async function getPizzaShop() {
               id: true,
               quantity: true,
               menuItem: {
-                select: { id: true, name: true, imageUrl: true, pricePaise: true, discountPercent: true, available: true }
+                select: { id: true, name: true, imageUrl: true, isVeg: true, pricePaise: true, discountPercent: true, available: true }
               }
             }
           }
@@ -75,5 +76,5 @@ export default async function PizzaPage() {
     return <QuietPage closed title={`${shop.name} is closed`} body="We're not taking pizza orders right now. Check back a little later, or browse the campus kitchens." />;
   }
 
-  return <WhatsAppStorefront shop={shop} campuses={campuses.map(toPublicCampus)} cartPrefix="dish2door_pizza_cart" searchPlaceholder="Search pizzas and sides" itemsWord="pizzas and sides" />;
+  return <WhatsAppStorefront shop={withDefaultPhotos(shop)} campuses={campuses.map(toPublicCampus)} cartPrefix="dish2door_pizza_cart" searchPlaceholder="Search pizzas and sides" itemsWord="pizzas and sides" />;
 }
